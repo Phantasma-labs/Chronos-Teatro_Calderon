@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Teatro Calderón — Temporal Morph Visualizer</title>
+    
+    <!-- Google Fonts: Cinzel, Plus Jakarta Sans, JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body class="bg-[#050505] text-slate-100 min-h-screen selection:bg-[#f27d26]/30 selection:text-amber-200 flex flex-col overflow-x-hidden">
+
+    <!-- Atmospheric Background Glow Layer -->
+    <div class="fixed inset-0 pointer-events-none z-0 opacity-20">
+      <div class="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_40%,#2a1208_0%,transparent_75%)]"></div>
+      <div class="absolute bottom-[-10%] right-[-10%] w-[550px] h-[550px] bg-[#f27d26] rounded-full blur-[140px] opacity-10"></div>
+    </div>
+
+    <!-- Top Sticky Progress Bar -->
+    <div class="fixed top-0 left-0 w-full h-1 bg-white/5 z-50">
+      <div id="scroll-progress-bar" class="h-full bg-gradient-to-r from-[#ea580c] via-[#f27d26] to-[#ffaa66] w-0 transition-all duration-100 ease-out shadow-[0_0_12px_#f27d26]"></div>
+    </div>
+
+    <!-- Header Navigation Bar (Above Image Canvas) -->
+    <header class="sticky top-0 left-0 right-0 z-40 bg-[#08080a] border-b border-white/10 px-4 md:px-8 py-2.5 flex items-center justify-between gap-4 shadow-2xl min-h-[56px]">
+      
+      <!-- Active Era Header Display (Shows only the active year and era) -->
+      <div id="active-era-header" class="flex items-center gap-2.5 bg-white/[0.04] border border-white/10 px-4 py-1.5 rounded-full text-xs font-mono shadow-inner">
+        <span id="header-active-year" class="font-bold text-[#f27d26] text-sm tracking-wide">2026 PRESENT DAY</span>
+        <span class="text-white/25">•</span>
+        <span id="header-active-title" class="text-white/90 font-sans tracking-wider uppercase text-[11px]">UNESCO World Heritage Jewel</span>
+      </div>
+
+      <!-- Speaker Icon Control -->
+      <div class="flex items-center gap-4 shrink-0">
+        <!-- Audio Speaker Icon Button -->
+        <button id="audio-toggle-btn" class="w-9 h-9 rounded-full bg-white/5 border border-white/10 text-white/70 hover:border-[#f27d26] hover:text-[#f27d26] transition-all duration-300 flex items-center justify-center cursor-pointer relative" title="Toggle Sound (M)">
+          <div id="audio-wave-bars" class="absolute -top-1 -right-0.5 items-end gap-0.5 hidden">
+            <span class="audio-bar"></span>
+            <span class="audio-bar"></span>
+            <span class="audio-bar"></span>
+          </div>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Side Vertical Timeline Navigation Dots -->
+    <aside class="fixed right-6 md:right-8 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center">
+      <div class="w-px h-full min-h-[160px] bg-white/15 absolute -z-10"></div>
+      <div id="timeline-nav-dots" class="flex flex-col items-center gap-5">
+        <!-- Rendered dynamically via UIController -->
+      </div>
+    </aside>
+
+    <!-- Main Pin Container for GSAP ScrollTrigger Scrollytelling -->
+    <main id="pin-container" class="relative flex-1 w-full">
+
+      <!-- Pinned Center HTML5 2D Canvas Viewport for Facade Crossfading (Max Width & Height) -->
+      <div id="hero-canvas-wrapper" class="w-full h-[calc(100vh-56px)] fixed top-[56px] left-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none">
+        <canvas id="hero-canvas" class="w-full h-full object-cover"></canvas>
+
+        <!-- Animated Scroll Arrow pointing down (Disappears on scroll) -->
+        <button id="scroll-arrow-btn" class="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 pointer-events-auto cursor-pointer flex items-center justify-center w-11 h-11 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white/80 hover:border-[#f27d26] hover:text-[#f27d26] hover:scale-110 transition-all duration-300 shadow-2xl animate-bounce" title="Scroll down">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Story Scroll Sections (5 Pure Visual Era Scroll Triggers) -->
+      <div id="story-sections-container" class="relative z-10">
+        <section id="story-section-0" class="story-section min-h-[220vh] w-full"></section>
+        <section id="story-section-1" class="story-section min-h-[220vh] w-full"></section>
+        <section id="story-section-2" class="story-section min-h-[220vh] w-full"></section>
+        <section id="story-section-3" class="story-section min-h-[220vh] w-full"></section>
+        <section id="story-section-4" class="story-section min-h-[220vh] w-full"></section>
+      </div>
+
+    </main>
+
+    <!-- Historical Deep Dive Detail Modal -->
+    <div id="detail-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-2xl hidden items-center justify-center p-4 md:p-8 overflow-y-auto">
+      <div class="bg-zinc-950 border border-white/10 max-w-2xl w-full rounded-3xl p-6 md:p-8 relative shadow-2xl my-auto animate-fadeIn">
+        <button id="modal-close-btn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 border border-white/10 text-white/60 hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="Close Modal (Esc)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+
+        <div id="modal-content-body"></div>
+      </div>
+    </div>
+
+    <!-- Force Horizontal / Landscape View Overlay for Mobile and Tablet -->
+    <div id="orientation-overlay" class="fixed inset-0 z-[100] bg-[#050505]/98 backdrop-blur-2xl hidden flex-col items-center justify-center p-6 text-center select-none">
+      <div class="relative mb-6">
+        <!-- Glowing Ring Container -->
+        <div class="w-24 h-24 rounded-full bg-[#f27d26]/10 border border-[#f27d26]/30 flex items-center justify-center shadow-[0_0_30px_rgba(242,125,38,0.2)]">
+          <!-- Device Rotating Icon -->
+          <svg class="w-12 h-12 text-[#f27d26] animate-rotateDevice" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <rect x="5" y="3" width="14" height="18" rx="2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M12 18h.01" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-[#f27d26] text-black font-bold text-sm flex items-center justify-center shadow-lg border-2 border-black">
+          🔄
+        </div>
+      </div>
+
+      <h2 class="text-2xl font-serif font-bold tracking-wide text-white mb-2">Rotate Your Device</h2>
+      <p class="text-white/70 max-w-xs text-xs md:text-sm font-sans leading-relaxed mb-6">
+        This temporal architectural experience requires a <span class="text-[#f27d26] font-semibold">horizontal (landscape)</span> view for optimal crossfading and layout fit.
+      </p>
+
+      <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white/60 text-[10px] font-mono tracking-widest uppercase">
+        <span class="w-2 h-2 rounded-full bg-[#f27d26] animate-ping"></span>
+        Please turn phone 90°
+      </div>
+    </div>
+
+
+    <!-- Main JavaScript Modules Entry Point -->
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
