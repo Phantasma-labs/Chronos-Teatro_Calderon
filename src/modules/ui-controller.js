@@ -1,14 +1,29 @@
 export class UIController {
-  constructor({ erasData, canvasRenderer, audioEngine, scrollEngine }) {
+  constructor({ erasData, scrollEngine }) {
     this.eras = erasData;
-    this.canvasRenderer = canvasRenderer;
-    this.audioEngine = audioEngine;
     this.scrollEngine = scrollEngine;
 
     this.activeEraIndex = 0;
     this.isModalOpen = false;
+    this.elements = this.cacheElements();
+    this.eventHandlers = {};
+    this.jumpEraButtons = [];
 
     this.init();
+  }
+
+  cacheElements() {
+    return {
+      modalClose: document.querySelector('#modal-close-btn'),
+      modalOverlay: document.querySelector('#detail-modal'),
+      scrollArrowBtn: document.querySelector('#scroll-arrow-btn'),
+      timelineContainer: document.querySelector('#timeline-nav-dots'),
+      headerYear: document.querySelector('#header-active-year'),
+      headerTitle: document.querySelector('#header-active-title'),
+      hudYearTicker: document.querySelector('#hud-year-ticker'),
+      modal: document.querySelector('#detail-modal'),
+      modalBody: document.querySelector('#modal-content-body')
+    };
   }
 
   init() {
@@ -18,60 +33,58 @@ export class UIController {
   }
 
   setupEventListeners() {
-    // Audio Mute Toggle
-    const audioBtn = document.querySelector('#audio-toggle-btn');
-    if (audioBtn) {
-      audioBtn.addEventListener('click', () => {
-        const isMuted = this.audioEngine.toggleMute();
-        this.updateAudioButtonState(isMuted);
-      });
-    }
-
-    // Modal close button & overlay click
-    const modalClose = document.querySelector('#modal-close-btn');
-    const modalOverlay = document.querySelector('#detail-modal');
-    if (modalClose) {
-      modalClose.addEventListener('click', () => this.closeModal());
-    }
-    if (modalOverlay) {
-      modalOverlay.addEventListener('click', (e) => {
-        if (e.target === modalOverlay) this.closeModal();
-      });
-    }
-
-    // Scroll Down Arrow Button - scrolls to next section
-    const scrollArrowBtn = document.querySelector('#scroll-arrow-btn');
-    if (scrollArrowBtn) {
-      scrollArrowBtn.addEventListener('click', () => {
-        this.scrollEngine.scrollToSection(1);
-      });
-    }
-
-    // Hide scroll arrow immediately on scroll
-    window.addEventListener('scroll', () => {
-      const scrollArrow = document.querySelector('#scroll-arrow-btn');
-      if (scrollArrow) {
-        if (window.scrollY > 20) {
-          scrollArrow.classList.add('opacity-0', 'pointer-events-none');
-        } else {
-          scrollArrow.classList.remove('opacity-0', 'pointer-events-none');
-        }
+    this.eventHandlers.handleModalClose = () => this.closeModal();
+    this.eventHandlers.handleOverlayClick = (event) => {
+      if (event.target === this.elements.modalOverlay) {
+        this.closeModal();
       }
-    }, { passive: true });
+    };
+    this.eventHandlers.handleScrollArrowClick = () => {
+      this.scrollEngine?.scrollToSection(1);
+    };
+    this.eventHandlers.handleScroll = () => {
+      if (!this.elements.scrollArrowBtn) return;
+      if (window.scrollY > 20) {
+        this.elements.scrollArrowBtn.classList.add('opacity-0', 'pointer-events-none');
+      } else {
+        this.elements.scrollArrowBtn.classList.remove('opacity-0', 'pointer-events-none');
+      }
+    };
+    this.eventHandlers.handleJumpEraClick = (event) => {
+      const targetIdx = parseInt(event.currentTarget.getAttribute('data-jump-era'), 10);
+      if (!Number.isNaN(targetIdx)) {
+        this.scrollEngine?.scrollToSection(targetIdx);
+      }
+    };
+    this.eventHandlers.handleKeydown = (event) => {
+      if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return;
 
-    // Quick Era Jump buttons in header or hero
-    document.querySelectorAll('[data-jump-era]').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        const targetIdx = parseInt(e.currentTarget.getAttribute('data-jump-era'), 10);
-        if (!isNaN(targetIdx)) {
-          this.scrollEngine.scrollToSection(targetIdx);
-        }
-      });
+      if (event.key.toLowerCase() === 'escape' && this.isModalOpen) {
+        this.closeModal();
+      }
+    };
+
+    if (this.elements.modalClose) {
+      this.elements.modalClose.addEventListener('click', this.eventHandlers.handleModalClose);
+    }
+    if (this.elements.modalOverlay) {
+      this.elements.modalOverlay.addEventListener('click', this.eventHandlers.handleOverlayClick);
+    }
+    if (this.elements.scrollArrowBtn) {
+      this.elements.scrollArrowBtn.addEventListener('click', this.eventHandlers.handleScrollArrowClick);
+    }
+
+    window.addEventListener('scroll', this.eventHandlers.handleScroll, { passive: true });
+    window.addEventListener('keydown', this.eventHandlers.handleKeydown);
+
+    this.jumpEraButtons = Array.from(document.querySelectorAll('[data-jump-era]'));
+    this.jumpEraButtons.forEach((button) => {
+      button.addEventListener('click', this.eventHandlers.handleJumpEraClick);
     });
   }
 
   renderTimelineDots() {
-    const timelineContainer = document.querySelector('#timeline-nav-dots');
+    const timelineContainer = this.elements.timelineContainer;
     if (!timelineContainer) return;
 
     timelineContainer.innerHTML = '';
@@ -86,7 +99,7 @@ export class UIController {
       `;
 
       dotWrapper.addEventListener('click', () => {
-        this.scrollEngine.scrollToSection(idx);
+        this.scrollEngine?.scrollToSection(idx);
       });
 
       timelineContainer.appendChild(dotWrapper);
@@ -97,8 +110,7 @@ export class UIController {
     this.activeEraIndex = index;
     const currentEra = era || this.eras[index];
 
-    // Update side timeline active dot
-    const dots = document.querySelectorAll('#timeline-nav-dots > div');
+    const dots = Array.from(this.elements.timelineContainer?.children || []);
     dots.forEach((dot, idx) => {
       const dotEl = dot.querySelector('.timeline-dot');
       if (idx === index) {
@@ -106,78 +118,40 @@ export class UIController {
           dotEl.classList.add('bg-[#f27d26]', 'scale-150', 'border-[#f27d26]', 'shadow-[0_0_14px_#f27d26]');
           dotEl.classList.remove('bg-black/80', 'border-white/30');
         }
-      } else {
-        if (dotEl) {
-          dotEl.classList.remove('bg-[#f27d26]', 'scale-150', 'border-[#f27d26]', 'shadow-[0_0_14px_#f27d26]');
-          dotEl.classList.add('bg-black/80', 'border-white/30');
-        }
+      } else if (dotEl) {
+        dotEl.classList.remove('bg-[#f27d26]', 'scale-150', 'border-[#f27d26]', 'shadow-[0_0_14px_#f27d26]');
+        dotEl.classList.add('bg-black/80', 'border-white/30');
       }
     });
 
-    // Update Header Active Era display (shows ONLY the active year and era title)
     if (currentEra) {
-      const yearEl = document.querySelector('#header-active-year');
-      const titleEl = document.querySelector('#header-active-title');
-      if (yearEl) yearEl.textContent = currentEra.yearDisplay;
-      if (titleEl) titleEl.textContent = currentEra.title;
+      if (this.elements.headerYear) this.elements.headerYear.textContent = currentEra.yearDisplay;
+      if (this.elements.headerTitle) this.elements.headerTitle.textContent = currentEra.title;
     }
 
-    // Hide scroll arrow when scrolled past section 0
-    const scrollArrow = document.querySelector('#scroll-arrow-btn');
-    if (scrollArrow) {
+    if (this.elements.scrollArrowBtn) {
       if (index > 0 || window.scrollY > 20) {
-        scrollArrow.classList.add('opacity-0', 'pointer-events-none');
+        this.elements.scrollArrowBtn.classList.add('opacity-0', 'pointer-events-none');
       } else {
-        scrollArrow.classList.remove('opacity-0', 'pointer-events-none');
+        this.elements.scrollArrowBtn.classList.remove('opacity-0', 'pointer-events-none');
       }
     }
   }
 
-  updateYearTicker(year, era) {
-    const yearEl = document.querySelector('#hud-year-ticker');
-    if (yearEl) {
-      yearEl.textContent = year;
-    }
-  }
-
-  updateAudioButtonState(isMuted) {
-    const audioBtn = document.querySelector('#audio-toggle-btn');
-    const audioWave = document.querySelector('#audio-wave-bars');
-
-    if (audioBtn) {
-      if (isMuted) {
-        audioBtn.classList.remove('border-[#f27d26]', 'text-[#f27d26]');
-        audioBtn.classList.add('border-white/10', 'text-white/70');
-        if (audioWave) audioWave.style.display = 'none';
-      } else {
-        audioBtn.classList.add('border-[#f27d26]', 'text-[#f27d26]');
-        audioBtn.classList.remove('border-white/10', 'text-white/70');
-        if (audioWave) audioWave.style.display = 'flex';
-      }
+  updateYearTicker(year) {
+    if (this.elements.hudYearTicker) {
+      this.elements.hudYearTicker.textContent = year;
     }
   }
 
   setupKeyboardShortcuts() {
-    window.addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-
-      switch (e.key.toLowerCase()) {
-        case 'm':
-          const isMuted = this.audioEngine.toggleMute();
-          this.updateAudioButtonState(isMuted);
-          break;
-
-        case 'escape':
-          if (this.isModalOpen) this.closeModal();
-          break;
-      }
-    });
+    // Keyboard support is registered in setupEventListeners.
   }
 
   openModal(eraIndex) {
     const era = this.eras[eraIndex] || this.eras[this.activeEraIndex];
-    const modal = document.querySelector('#detail-modal');
-    const modalBody = document.querySelector('#modal-content-body');
+    const modal = this.elements.modal;
+    const modalBody = this.elements.modalBody;
 
     if (!modal || !modalBody) return;
 
@@ -185,7 +159,6 @@ export class UIController {
 
     modalBody.innerHTML = `
       <div class="space-y-6 text-slate-200">
-        <!-- Modal Header -->
         <div class="border-b border-white/10 pb-4">
           <div class="flex items-center gap-3 mb-2">
             <span class="px-3 py-1 rounded-full text-[10px] uppercase font-mono font-bold tracking-widest bg-[#f27d26]/10 border border-[#f27d26]/30 text-[#f27d26]">
@@ -197,7 +170,6 @@ export class UIController {
           <p class="text-white/60 text-sm font-sans mt-1">${era.subtitle}</p>
         </div>
 
-        <!-- Featured Era Image -->
         <div class="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl group">
           <img src="${era.imageSrc}" alt="${era.title}" class="w-full h-64 md:h-80 object-cover transform group-hover:scale-105 transition-transform duration-700" referrerPolicy="no-referrer" />
           <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80"></div>
@@ -207,7 +179,6 @@ export class UIController {
           </div>
         </div>
 
-        <!-- Narrative Deep Dive -->
         <div>
           <h3 class="text-sm font-mono uppercase tracking-widest text-white/40 mb-2">Chronicle & Legacy</h3>
           <p class="text-white/80 leading-relaxed text-sm md:text-base font-light">${era.description}</p>
@@ -216,11 +187,10 @@ export class UIController {
           </div>
         </div>
 
-        <!-- Key Facts Grid -->
         <div>
           <h3 class="text-sm font-mono uppercase tracking-widest text-white/40 mb-3">Historical Context</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            ${era.historicalFacts.map(fact => `
+            ${era.historicalFacts.map((fact) => `
               <div class="p-3.5 rounded-xl bg-white/[0.02] border border-white/5">
                 <div class="text-[10px] uppercase tracking-wider text-white/40 font-mono">${fact.label}</div>
                 <div class="text-sm font-medium text-white/90 mt-1">${fact.value}</div>
@@ -237,12 +207,31 @@ export class UIController {
   }
 
   closeModal() {
-    const modal = document.querySelector('#detail-modal');
-    if (modal) {
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+    if (this.elements.modal) {
+      this.elements.modal.classList.add('hidden');
+      this.elements.modal.classList.remove('flex');
       document.body.style.overflow = '';
       this.isModalOpen = false;
     }
+  }
+
+  destroy() {
+    if (this.elements.modalClose) {
+      this.elements.modalClose.removeEventListener('click', this.eventHandlers.handleModalClose);
+    }
+    if (this.elements.modalOverlay) {
+      this.elements.modalOverlay.removeEventListener('click', this.eventHandlers.handleOverlayClick);
+    }
+    if (this.elements.scrollArrowBtn) {
+      this.elements.scrollArrowBtn.removeEventListener('click', this.eventHandlers.handleScrollArrowClick);
+    }
+
+    window.removeEventListener('scroll', this.eventHandlers.handleScroll);
+    window.removeEventListener('keydown', this.eventHandlers.handleKeydown);
+
+    this.jumpEraButtons.forEach((button) => {
+      button.removeEventListener('click', this.eventHandlers.handleJumpEraClick);
+    });
+    this.jumpEraButtons = [];
   }
 }

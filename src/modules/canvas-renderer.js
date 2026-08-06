@@ -9,30 +9,47 @@ export class CanvasRenderer {
     this.ctx = canvasElement.getContext('2d');
     this.eras = erasData;
     this.loadedImages = {};
+    this.loadingImages = new Map();
     this.imagesReady = false;
+    this.renderFrame = null;
+    this.isRendering = false;
+    this.initialized = false;
+    this.lastRequestedIndex = -1;
 
-    // State
     this.activeEraIndex = 0;
-    this.progressInEra = 0; // 0 to 1 between current and next
-    this.globalProgress = 0; // 0 to 1 overall scroll progress
+    this.progressInEra = 0;
+    this.globalProgress = 0;
     this.mouse = { x: 0, y: 0, targetX: 0, targetY: 0 };
 
-    // Canvas size
     this.width = window.innerWidth;
     this.height = window.innerHeight;
+    this.resizeHandler = () => this.resize();
+    this.visibilityHandler = () => {
+      if (document.hidden) {
+        this.stopLoop();
+      } else {
+        this.startLoop();
+      }
+    };
 
     this.init();
   }
 
   async init() {
-    this.resize();
-    window.addEventListener('resize', () => this.resize());
+    if (this.initialized) return;
+    this.initialized = true;
 
-    await this.loadAllImages();
+    this.resize();
+    window.addEventListener('resize', this.resizeHandler);
+    document.addEventListener('visibilitychange', this.visibilityHandler);
+
+    await this.ensureImagesReady(0);
     this.startLoop();
   }
 
   resize() {
+    if (!this.canvas || !this.ctx) return;
+
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const parent = this.canvas.parentElement;
     this.width = parent && parent.clientWidth > 0 ? parent.clientWidth : window.innerWidth;
@@ -40,56 +57,86 @@ export class CanvasRenderer {
 
     this.canvas.width = this.width * dpr;
     this.canvas.height = this.height * dpr;
-    this.ctx.scale(dpr, dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  loadAllImages() {
-    return new Promise((resolve) => {
-      let loadedCount = 0;
-      const total = this.eras.length;
+  loadImage(index) {
+    if (this.loadedImages[index] !== undefined) {
+      return Promise.resolve(this.loadedImages[index]);
+    }
 
-      this.eras.forEach((era, idx) => {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.src = era.imageSrc;
-        img.onload = () => {
-          this.loadedImages[idx] = img;
-          loadedCount++;
-          if (loadedCount === total) {
-            this.imagesReady = true;
-            resolve();
-          }
-        };
-        img.onerror = () => {
-          loadedCount++;
-          if (loadedCount === total) {
-            this.imagesReady = true;
-            resolve();
-          }
-        };
-      });
+    if (this.loadingImages.has(index)) {
+      return this.loadingImages.get(index);
+    }
+
+    const promise = new Promise((resolve) => {
+      const img = new Image();
+      img.decoding = 'async';
+      img.crossOrigin = 'anonymous';
+      img.src = this.eras[index].imageSrc;
+      img.onload = () => {
+        this.loadedImages[index] = img;
+        this.loadingImages.delete(index);
+        this.imagesReady = this.activeEraIndex === index || this.imagesReady;
+        resolve(img);
+      };
+      img.onerror = () => {
+        this.loadedImages[index] = null;
+        this.loadingImages.delete(index);
+        resolve(null);
+      };
     });
+
+    this.loadingImages.set(index, promise);
+    return promise;
+  }
+
+  async ensureImagesReady(index) {
+    const targets = [index, Math.min(index + 1, this.eras.length - 1), Math.max(index - 1, 0)];
+    const uniqueTargets = [...new Set(targets)];
+    await Promise.all(uniqueTargets.map((targetIndex) => this.loadImage(targetIndex)));
+    this.imagesReady = this.loadedImages[this.activeEraIndex] !== undefined && this.loadedImages[this.activeEraIndex] !== null;
   }
 
   updateScrollState(globalProgress, activeIndex, progressInEra) {
     this.globalProgress = globalProgress;
     this.activeEraIndex = Math.min(Math.max(activeIndex, 0), this.eras.length - 1);
     this.progressInEra = Math.min(Math.max(progressInEra, 0), 1);
+    this.imagesReady = this.loadedImages[this.activeEraIndex] !== undefined && this.loadedImages[this.activeEraIndex] !== null;
+
+    if (this.activeEraIndex !== this.lastRequestedIndex) {
+      this.lastRequestedIndex = this.activeEraIndex;
+      void this.ensureImagesReady(this.activeEraIndex);
+    }
   }
 
   startLoop() {
+    if (this.isRendering) return;
+
+    this.isRendering = true;
     const render = () => {
+      if (!this.isRendering) return;
       this.update();
       this.draw();
-      requestAnimationFrame(render);
+      this.renderFrame = requestAnimationFrame(render);
     };
-    requestAnimationFrame(render);
+    this.renderFrame = requestAnimationFrame(render);
+  }
+
+  stopLoop() {
+    this.isRendering = false;
+    if (this.renderFrame) {
+      cancelAnimationFrame(this.renderFrame);
+      this.renderFrame = null;
+    }
   }
 
   update() {
   }
 
   draw() {
+    if (!this.ctx) return;
+
     this.ctx.clearRect(0, 0, this.width, this.height);
 
     if (!this.imagesReady) {
@@ -106,18 +153,15 @@ export class CanvasRenderer {
     const nextImgIndex = Math.min(this.activeEraIndex + 1, this.eras.length - 1);
     const nextImg = this.loadedImages[nextImgIndex];
 
-    // Deep dark background
     this.ctx.fillStyle = '#050505';
     this.ctx.fillRect(0, 0, this.width, this.height);
 
     this.ctx.save();
 
-    // Render current image layer
     if (currentImg) {
       this.drawImageCover(currentImg);
     }
 
-    // Morph/Crossfade next image layer as user scrolls
     if (nextImg && nextImgIndex !== this.activeEraIndex && this.progressInEra > 0) {
       this.ctx.save();
       this.ctx.globalAlpha = this.progressInEra;
@@ -125,7 +169,6 @@ export class CanvasRenderer {
       this.ctx.restore();
     }
 
-    // Subtle atmospheric dark vignette for contrast
     const grad = this.ctx.createRadialGradient(
       this.width / 2, this.height / 2, Math.min(this.width, this.height) * 0.4,
       this.width / 2, this.height / 2, Math.max(this.width, this.height) * 0.95
@@ -142,7 +185,6 @@ export class CanvasRenderer {
   drawImageCover(img) {
     if (!img || !img.width || !img.height) return;
 
-    // Responsive fitting: scales image to fit maximum available width and height without cropping composition
     const scale = Math.min(this.width / img.width, this.height / img.height);
     const renderW = img.width * scale;
     const renderH = img.height * scale;
@@ -151,5 +193,14 @@ export class CanvasRenderer {
     const offsetY = (this.height - renderH) / 2;
 
     this.ctx.drawImage(img, offsetX, offsetY, renderW, renderH);
+  }
+
+  destroy() {
+    this.stopLoop();
+    window.removeEventListener('resize', this.resizeHandler);
+    document.removeEventListener('visibilitychange', this.visibilityHandler);
+    this.loadedImages = {};
+    this.loadingImages.clear();
+    this.ctx = null;
   }
 }

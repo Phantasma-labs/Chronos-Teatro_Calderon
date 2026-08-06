@@ -16,7 +16,6 @@ export const ERAS_DATA = [
     accentColor: '#f27d26',
     secondaryColor: '#f5e6d3',
     particleType: 'dust',
-    audioTrack: 'present',
     description: 'Today, Teatro Fernando Calderón stands proudly in the historic center of Zacatecas, framed by quarry stone arches and neoclassical majesty. Restored to perfection, it serves as the cultural heart of the Autonomous University of Zacatecas (UAZ), hosting symphonies, theater productions, and international arts festivals.',
     historicalFacts: [
       { label: 'Architectural Style', value: 'French Neo-Renaissance / Italian Horseshoe' },
@@ -37,7 +36,6 @@ export const ERAS_DATA = [
     accentColor: '#d97706',
     secondaryColor: '#fef3c7',
     particleType: 'battle_smoke',
-    audioTrack: 'battle',
     description: 'On June 23, 1914, General Pancho Villa’s Division del Norte launched the legendary storming of Zacatecas against the federal forces of Victoriano Huerta. Teatro Calderón became a command shelter and field post. The exterior quarry facade sustained artillery impacts and bullet scars during intense urban combat.',
     historicalFacts: [
       { label: 'Historical Event', value: 'Battle of Zacatecas (La Toma)' },
@@ -58,7 +56,6 @@ export const ERAS_DATA = [
     accentColor: '#d4af37',
     secondaryColor: '#fffbeb',
     particleType: 'gold_glimmer',
-    audioTrack: 'opera',
     description: 'Designed by renowned architect George E. King under Governor Jesús Aréchiga, the newly rebuilt Teatro Fernando Calderón held its grand inauguration on May 16, 1897. Featuring imported French metalwork, Venetian mirrors, and an Italian-style horseshoe hall, it became Mexico’s premier opera house outside the capital.',
     historicalFacts: [
       { label: 'Lead Architect', value: 'George E. King (American/Mexican Master)' },
@@ -79,7 +76,6 @@ export const ERAS_DATA = [
     accentColor: '#ef4444',
     secondaryColor: '#fee2e2',
     particleType: 'fire_embers',
-    audioTrack: 'fire',
     description: 'On October 3, 1889, during a rehearsal performance, a misplaced gas lantern ignited backstage curtains in the original wooden theater built in 1833. The inferno rapidly engulfed the ornate wooden stage, balconies, and roof, leaving only charred quarry perimeter walls standing.',
     historicalFacts: [
       { label: 'Date of Fire', value: 'October 3, 1889' },
@@ -100,7 +96,6 @@ export const ERAS_DATA = [
     accentColor: '#94a3b8',
     secondaryColor: '#f1f5f9',
     particleType: 'mist_lantern',
-    audioTrack: 'colonial',
     description: 'Before the grand theater existed, this central site housed the "Cárcel Real" (Royal Jail) of Zacatecas, constructed in the 18th century. In 1832, Governor Francisco García Salinas ordered the prison relocated, dedicating the prime footprint to create the city’s very first public theater.',
     historicalFacts: [
       { label: 'Original Purpose', value: 'Cárcel Real de Zacatecas (Royal Prison)' },
