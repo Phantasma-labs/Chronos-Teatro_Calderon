@@ -167,12 +167,35 @@ function writeModule({ meta, fp, expected, outputW, outputH }) {
 // ---------------------------------------------------------------------------
 // Main
 // ---------------------------------------------------------------------------
+function readDeclaredFrameCount() {
+  if (!existsSync(OUT_MODULE)) return null;
+  const src = readFileSync(OUT_MODULE, 'utf8');
+  const match = src.match(/export const FRAME_COUNT = (\d+);/);
+  return match ? Number(match[1]) : null;
+}
+
 function main() {
   console.log('\n🎞️  extract-frames — building scrubbable frame strip…');
 
+  // When the source video is absent, the generated frame strip + module are
+  // expected to be committed to git already (so deploys work without ffmpeg).
+  // Verify they are present and complete, then skip straight to the build.
   if (!existsSync(SOURCE_VIDEO)) {
-    fail(`Source video not found: ${SOURCE_VIDEO}`);
+    const existingCount = existsSync(OUT_DIR) ? listFrames().length : 0;
+    const declared = readDeclaredFrameCount();
+    console.log(`   ⚠️  source video not found (${path.relative(ROOT, SOURCE_VIDEO)})`);
+    console.log(`      using committed frame strip in ${path.relative(ROOT, OUT_DIR)}…`);
+    if (declared !== null && existingCount === declared) {
+      console.log(`   ✓ committed frame strip complete (${existingCount} frames) — skipping extraction.\n`);
+      return;
+    }
+    fail(
+      `Incomplete frame strip: ${path.relative(ROOT, OUT_DIR)} has ${existingCount} frame(s) but ` +
+      `${path.relative(ROOT, OUT_MODULE)} declares ${declared ?? 'no'} FRAME_COUNT. ` +
+      `Restore ${path.relative(ROOT, SOURCE_VIDEO)} and re-run this script to regenerate.`
+    );
   }
+
   for (const bin of ['ffmpeg', 'ffprobe']) {
     if (spawnSync(bin, ['-version'], { stdio: 'ignore' }).status !== 0) {
       fail(`"${bin}" is not installed / not on PATH — required for build-time frame extraction.`);

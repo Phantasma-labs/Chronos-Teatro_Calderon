@@ -27,7 +27,8 @@ Install dependencies:
 
 ```bash
 npm install
-# Requires ffmpeg + ffprobe on PATH (used by the build-time frame extraction).
+# No ffmpeg needed to build or deploy — the frame strip is committed to git.
+# ffmpeg + ffprobe are only required to REGENERATE the strip from the source video.
 # Ubuntu: sudo apt install ffmpeg
 ```
 
@@ -45,31 +46,35 @@ npm run build
 
 ## The Frame-Extraction Pipeline
 
-The hero visual is a **scrubbable strip of still frames** extracted from
-`src/assets/videos/combined.mp4` (1832 → Present, chronological) at build time:
+The hero visual is a **scrubbable strip of still frames** extracted from a source
+video (1832 → Present, chronological) with ffmpeg:
 
 1. `npm run extract-frames` runs `scripts/extract-frames.mjs`, which uses ffmpeg to
-   sample frames (default: every 2nd source frame @ 1242 px wide, JPEG) into
-   `src/assets/images/frames/`.
+   sample frames into `src/assets/images/frames/`.
 2. It regenerates `src/data/frame-sources.js` — a module of static image imports
    plus metadata (`FRAME_COUNT`, `FRAME_W/H`, step, source stats), exactly in the
    spirit of `src/data/eras.js`.
-3. The app never touches the video at runtime. `FrameStripRenderer`
+3. The app never touches video at runtime. `FrameStripRenderer`
    (`src/modules/frame-strip-renderer.js`) maps scroll progress → exact frame
    index and crossfades two `<img>` layers between adjacent frames, preloading a
    small window around the playhead.
 
-The script is **idempotent** (it skips re-extraction while the source video and
-settings are unchanged), and runs automatically before `vite dev`/`vite build`
-via the `predev`/`prebuild` hooks. `frames/` and the generated module are gitignored.
+The generated `frames/` and `src/data/frame-sources.js` are **committed to git**
+(currently 122 frames @ `STEP=4`) so the app can be built and deployed with no
+ffmpeg and no source video. The script runs automatically before `vite dev`/`vite
+build` via the `predev`/`prebuild` hooks; when the source video is absent it
+verifies the committed strip is complete and simply skips extraction. The source
+video itself is **not** committed — restore it locally only when you need to
+regenerate the strip (e.g. after changing the tuning or the source footage).
 
 Tune the strip with env vars (then re-run `npm run extract-frames`):
 
 ```bash
-STEP=2 WIDTH=1242 QUALITY=5 FORMAT=jpg npm run extract-frames
+# Only needed locally to regenerate the committed strip (requires source video + ffmpeg)
+STEP=4 WIDTH=1242 QUALITY=5 FORMAT=jpg npm run extract-frames
 ```
 
-- `STEP` — keep every Nth source frame (video is 24 fps → 12 fps strip)
+- `STEP` — keep every Nth source frame (video is 24 fps → 24/STEP fps strip)
 - `WIDTH` — max output width (height follows aspect ratio)
 - `QUALITY` — jpeg q-scale (2=best…31) or webp quality (1…100)
 - `FORMAT` — `jpg` (default) or `webp`
