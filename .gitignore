@@ -6,3 +6,7 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Derived from src/assets/videos/combined.mp4 by scripts/extract-frames.mjs
+src/assets/images/frames/
+src/data/frame-sources.js

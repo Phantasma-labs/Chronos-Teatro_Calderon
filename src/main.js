@@ -1,9 +1,10 @@
 import { ERAS_DATA } from './data/eras.js';
-import { CanvasRenderer } from './modules/canvas-renderer.js';
+import { FRAME_COUNT, FRAME_SOURCES } from './data/frame-sources.js';
+import { FrameStripRenderer } from './modules/frame-strip-renderer.js';
 import { ScrollEngine } from './modules/scroll-engine.js';
 import { UIController } from './modules/ui-controller.js';
 
-let canvasRenderer = null;
+let heroRenderer = null;
 let uiController = null;
 let scrollEngine = null;
 let orientationChangeHandler = null;
@@ -21,9 +22,9 @@ const cleanupApp = () => {
     scrollEngine = null;
   }
 
-  if (canvasRenderer) {
-    canvasRenderer.destroy();
-    canvasRenderer = null;
+  if (heroRenderer) {
+    heroRenderer.destroy();
+    heroRenderer = null;
   }
 
   if (orientationChangeHandler) {
@@ -49,22 +50,32 @@ const tryLockLandscape = () => {
 document.addEventListener('DOMContentLoaded', async () => {
   console.log('🏛️ Initializing Chronos: Teatro Calderón Scrollytelling Engine...');
 
-  const canvasElement = document.querySelector('#hero-canvas');
-  if (!canvasElement) {
-    console.error('Canvas element #hero-canvas not found!');
+  const heroContainer = document.querySelector('#hero-canvas-wrapper');
+  if (!heroContainer) {
+    console.error('Hero container #hero-canvas-wrapper not found!');
     return;
   }
 
-  canvasRenderer = new CanvasRenderer(canvasElement, ERAS_DATA);
+  heroRenderer = new FrameStripRenderer(heroContainer, {
+    frameSources: FRAME_SOURCES,
+    frameCount: FRAME_COUNT,
+    // Story sections read Present → 1832 while the combined.mp4 frame strip is
+    // chronological (1832 → Present); reverse=true keeps visuals in sync with
+    // the narrative, exactly like the legacy 5-image crossfade.
+    reverse: true
+  });
 
   scrollEngine = new ScrollEngine({
     erasData: ERAS_DATA,
-    canvasRenderer,
+    renderer: heroRenderer,
     onSectionChange: (index, era) => {
       uiController?.updateActiveSectionUI(index, era);
     },
     onYearChange: (interpolatedYear, activeEra) => {
       uiController?.updateYearTicker(interpolatedYear, activeEra);
+    },
+    onAutoPlayChange: (isActive) => {
+      uiController?.updateAutoPlayButton();
     }
   });
 
@@ -75,8 +86,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   uiController.updateActiveSectionUI(0, ERAS_DATA[0]);
 
+  // Debug/introspection hook (used by automated E2E checks; harmless in prod).
+  window.__chronosDebug = { scrollEngine, heroRenderer, uiController };
+
   const handleOrientation = () => {
-    canvasRenderer?.resize();
+    heroRenderer?.resize();
     if (window.ScrollTrigger) {
       window.ScrollTrigger.refresh();
     }

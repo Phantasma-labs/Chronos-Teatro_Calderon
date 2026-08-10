@@ -29,10 +29,12 @@
     <header class="sticky top-0 left-0 right-0 z-40 bg-[#08080a] border-b border-white/10 px-4 md:px-8 py-2.5 flex items-center justify-between gap-4 shadow-2xl min-h-[56px]">
       
       <!-- Active Era Header Display (Shows only the active year and era) -->
-      <div id="active-era-header" class="flex items-center gap-2.5 bg-white/[0.04] border border-white/10 px-4 py-1.5 rounded-full text-xs font-mono shadow-inner">
-        <span id="header-active-year" class="font-bold text-[#f27d26] text-sm tracking-wide">2026 PRESENT DAY</span>
-        <span class="text-white/25">•</span>
-        <span id="header-active-title" class="text-white/90 font-sans tracking-wider uppercase text-[11px]">UNESCO World Heritage Jewel</span>
+        <div class="flex items-center gap-3">
+        <div id="active-era-header" class="flex items-center gap-2.5 bg-white/[0.04] border border-white/10 px-4 py-1.5 rounded-full text-xs font-mono shadow-inner">
+          <span id="header-active-year" class="font-bold text-[#f27d26] text-sm tracking-wide">2026 PRESENT DAY</span>
+          <span class="text-white/25">•</span>
+          <span id="header-active-title" class="text-white/90 font-sans tracking-wider uppercase text-[11px]">UNESCO World Heritage Jewel</span>
+        </div>
       </div>
 
     </header>
@@ -49,8 +51,7 @@
     <main id="pin-container" class="relative flex-1 w-full">
 
       <!-- Pinned Center HTML5 2D Canvas Viewport for Facade Crossfading (Max Width & Height) -->
-      <div id="hero-canvas-wrapper" class="w-full h-[calc(100vh-56px)] fixed top-[56px] left-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none">
-        <canvas id="hero-canvas" class="w-full h-full object-cover"></canvas>
+      <div id="hero-canvas-wrapper" class="w-full h-[calc(100vh-56px)] fixed top-[56px] left-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none bg-black">
 
         <!-- Animated Scroll Arrow pointing down (Disappears on scroll) -->
         <button id="scroll-arrow-btn" class="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 pointer-events-auto cursor-pointer flex items-center justify-center w-11 h-11 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white/80 hover:border-[#f27d26] hover:text-[#f27d26] hover:scale-110 transition-all duration-300 shadow-2xl animate-bounce" title="Scroll down">

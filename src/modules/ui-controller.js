@@ -8,6 +8,7 @@ export class UIController {
     this.elements = this.cacheElements();
     this.eventHandlers = {};
     this.jumpEraButtons = [];
+    this.timelineDotButtons = [];
 
     this.init();
   }
@@ -17,6 +18,7 @@ export class UIController {
       modalClose: document.querySelector('#modal-close-btn'),
       modalOverlay: document.querySelector('#detail-modal'),
       scrollArrowBtn: document.querySelector('#scroll-arrow-btn'),
+      autoPlayButton: document.querySelector('#auto-play-btn'),
       timelineContainer: document.querySelector('#timeline-nav-dots'),
       headerYear: document.querySelector('#header-active-year'),
       headerTitle: document.querySelector('#header-active-title'),
@@ -41,6 +43,10 @@ export class UIController {
     };
     this.eventHandlers.handleScrollArrowClick = () => {
       this.scrollEngine?.scrollToSection(1);
+    };
+    this.eventHandlers.handleAutoPlayClick = () => {
+      this.scrollEngine?.toggleAutoPlay();
+      this.updateAutoPlayButton();
     };
     this.eventHandlers.handleScroll = () => {
       if (!this.elements.scrollArrowBtn) return;
@@ -73,6 +79,9 @@ export class UIController {
     if (this.elements.scrollArrowBtn) {
       this.elements.scrollArrowBtn.addEventListener('click', this.eventHandlers.handleScrollArrowClick);
     }
+    if (this.elements.autoPlayButton) {
+      this.elements.autoPlayButton.addEventListener('click', this.eventHandlers.handleAutoPlayClick);
+    }
 
     window.addEventListener('scroll', this.eventHandlers.handleScroll, { passive: true });
     window.addEventListener('keydown', this.eventHandlers.handleKeydown);
@@ -86,23 +95,41 @@ export class UIController {
   renderTimelineDots() {
     const timelineContainer = this.elements.timelineContainer;
     if (!timelineContainer) return;
-
+    // clean up previous buttons/listeners if re-rendering
+    if (this.timelineDotButtons && this.timelineDotButtons.length) {
+      this.timelineDotButtons.forEach(({ btn, onClick, onKey }) => {
+        btn.removeEventListener('click', onClick);
+        btn.removeEventListener('keydown', onKey);
+      });
+    }
+    this.timelineDotButtons = [];
     timelineContainer.innerHTML = '';
     this.eras.forEach((era, idx) => {
-      const dotWrapper = document.createElement('div');
-      dotWrapper.className = `group relative flex items-center justify-center cursor-pointer p-1.5 ${idx === 0 ? 'active' : ''}`;
-      dotWrapper.setAttribute('data-era-index', idx);
-      dotWrapper.setAttribute('title', `${era.yearDisplay} — ${era.title}`);
-
-      dotWrapper.innerHTML = `
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `group relative flex items-center gap-2 cursor-pointer p-1.5 ${idx === 0 ? 'active' : ''}`;
+      btn.setAttribute('data-era-index', idx);
+      btn.setAttribute('aria-label', `${era.yearDisplay} — ${era.title}`);
+      btn.setAttribute('title', `${era.yearDisplay} — ${era.title}`);
+      btn.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false');
+      btn.innerHTML = `
         <div class="timeline-dot w-3 h-3 rounded-full border border-white/30 bg-black/80 group-hover:scale-150 group-hover:border-[#f27d26] transition-all duration-300 shadow-md"></div>
+        <span class="timeline-year text-xs font-mono text-white/60 select-none">${era.yearDisplay}</span>
       `;
 
-      dotWrapper.addEventListener('click', () => {
-        this.scrollEngine?.scrollToSection(idx);
-      });
+      const onClick = () => this.scrollEngine?.scrollToSection(idx);
+      const onKey = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          this.scrollEngine?.scrollToSection(idx);
+        }
+      };
 
-      timelineContainer.appendChild(dotWrapper);
+      btn.addEventListener('click', onClick);
+      btn.addEventListener('keydown', onKey);
+
+      this.timelineDotButtons.push({ btn, onClick, onKey });
+      timelineContainer.appendChild(btn);
     });
   }
 
@@ -113,14 +140,27 @@ export class UIController {
     const dots = Array.from(this.elements.timelineContainer?.children || []);
     dots.forEach((dot, idx) => {
       const dotEl = dot.querySelector('.timeline-dot');
+      const yearEl = dot.querySelector('.timeline-year');
       if (idx === index) {
+        dot.classList.add('active');
+        dot.setAttribute('aria-pressed', 'true');
         if (dotEl) {
           dotEl.classList.add('bg-[#f27d26]', 'scale-150', 'border-[#f27d26]', 'shadow-[0_0_14px_#f27d26]');
           dotEl.classList.remove('bg-black/80', 'border-white/30');
         }
+        if (yearEl) {
+          yearEl.classList.add('text-white');
+          yearEl.classList.remove('text-white/60');
+        }
       } else if (dotEl) {
+        dot.classList.remove('active');
+        dot.setAttribute('aria-pressed', 'false');
         dotEl.classList.remove('bg-[#f27d26]', 'scale-150', 'border-[#f27d26]', 'shadow-[0_0_14px_#f27d26]');
         dotEl.classList.add('bg-black/80', 'border-white/30');
+        if (yearEl) {
+          yearEl.classList.remove('text-white');
+          yearEl.classList.add('text-white/60');
+        }
       }
     });
 
@@ -136,12 +176,24 @@ export class UIController {
         this.elements.scrollArrowBtn.classList.remove('opacity-0', 'pointer-events-none');
       }
     }
+    this.updateAutoPlayButton();
   }
 
   updateYearTicker(year) {
     if (this.elements.hudYearTicker) {
       this.elements.hudYearTicker.textContent = year;
     }
+  }
+
+  updateAutoPlayButton() {
+    const button = this.elements.autoPlayButton;
+    if (!button) return;
+    const isActive = Boolean(this.scrollEngine?.autoPlayActive);
+    button.textContent = isActive ? 'Pause' : 'Play';
+    button.classList.toggle('bg-[#f27d26]', isActive);
+    button.classList.toggle('bg-white/[0.08]', !isActive);
+    button.classList.toggle('text-black', isActive);
+    button.classList.toggle('text-white/90', !isActive);
   }
 
   setupKeyboardShortcuts() {
@@ -225,6 +277,9 @@ export class UIController {
     if (this.elements.scrollArrowBtn) {
       this.elements.scrollArrowBtn.removeEventListener('click', this.eventHandlers.handleScrollArrowClick);
     }
+    if (this.elements.autoPlayButton) {
+      this.elements.autoPlayButton.removeEventListener('click', this.eventHandlers.handleAutoPlayClick);
+    }
 
     window.removeEventListener('scroll', this.eventHandlers.handleScroll);
     window.removeEventListener('keydown', this.eventHandlers.handleKeydown);
@@ -233,5 +288,10 @@ export class UIController {
       button.removeEventListener('click', this.eventHandlers.handleJumpEraClick);
     });
     this.jumpEraButtons = [];
+    this.timelineDotButtons.forEach(({ btn, onClick, onKey }) => {
+      btn.removeEventListener('click', onClick);
+      btn.removeEventListener('keydown', onKey);
+    });
+    this.timelineDotButtons = [];
   }
 }

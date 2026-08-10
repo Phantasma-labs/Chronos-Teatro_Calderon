@@ -4,7 +4,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "extract-frames": "node scripts/extract-frames.mjs",
+    "predev": "npm run extract-frames",
     "dev": "vite --port=3000 --host=0.0.0.0",
+    "prebuild": "npm run extract-frames",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

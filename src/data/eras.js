@@ -1,8 +1,8 @@
-import imgEra1 from '../assets/images/era_2026_present_1785615810663.jpg';
-import imgEra2 from '../assets/images/era_1914_revolution_1785615820474.jpg';
-import imgEra3 from '../assets/images/era_1897_rebirth_1785615831175.jpg';
-import imgEra4 from '../assets/images/era_1889_fire_1785615840592.jpg';
-import imgEra5 from '../assets/images/era_1832_jail_1785615852664.jpg';
+import imgEra1 from '../assets/images/Present.png';
+import imgEra2 from '../assets/images/1914.png';
+import imgEra3 from '../assets/images/1897_Porfirian.png';
+import imgEra4 from '../assets/images/1889_jail_onfire.png';
+import imgEra5 from '../assets/images/1832_jail.png';
 
 export const ERAS_DATA = [
   {

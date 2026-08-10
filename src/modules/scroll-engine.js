@@ -5,11 +5,12 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 export class ScrollEngine {
-  constructor({ erasData, canvasRenderer, onSectionChange, onYearChange }) {
+  constructor({ erasData, renderer, onSectionChange, onYearChange, onAutoPlayChange }) {
     this.eras = erasData;
-    this.canvasRenderer = canvasRenderer;
+    this.renderer = renderer;
     this.onSectionChange = onSectionChange;
     this.onYearChange = onYearChange;
+    this.onAutoPlayChange = onAutoPlayChange;
 
     this.lenis = null;
     this.currentSectionIndex = 0;
@@ -17,6 +18,10 @@ export class ScrollEngine {
     this.storyContainer = null;
     this.storySections = [];
     this.progressBar = null;
+    this.autoPlayActive = false;
+    this.autoPlayDuration = 16;
+    this.autoPlayTimeout = null;
+    this.onAutoPlayChange = null;
     this.rafTick = null;
     this.initialized = false;
 
@@ -55,7 +60,7 @@ export class ScrollEngine {
 
     if (!this.storyContainer || this.storySections.length === 0) return;
 
-    ScrollTrigger.create({
+    this.storyScrollTrigger = ScrollTrigger.create({
       trigger: this.storyContainer,
       start: 'top top',
       end: 'bottom bottom',
@@ -67,8 +72,8 @@ export class ScrollEngine {
         const inEraProgress = rawIndex - activeIdx;
         const clampedIdx = Math.min(activeIdx, totalSections - 1);
 
-        if (this.canvasRenderer) {
-          this.canvasRenderer.updateScrollState(progress, clampedIdx, inEraProgress);
+        if (this.renderer) {
+          this.renderer.updateScrollState(progress, clampedIdx, inEraProgress);
         }
 
         if (clampedIdx !== this.currentSectionIndex) {
@@ -128,17 +133,129 @@ export class ScrollEngine {
     }
   }
 
+  /**
+   * Jump straight to the scroll position whose ScrollTrigger progress equals
+   * `index / (totalSections - 1)`.
+   *
+   * The hero visual is progress-driven (every scroll offset maps to an
+   * exact frame) and the active section is `floor(progress * (n-1))`, but the
+   * story sections are taller than one viewport (220vh each). Aligning a
+   * section's top edge with the viewport top therefore does NOT land on the
+   * correct progress — clicking "1914" used to stop at progress ≈ 0.22 and
+   * leave the first dot active. We use ScrollTrigger's own start/end geometry
+   * instead so the dot fills AND the hero shows the right era's frame.
+   *
+   * @param {number} index era/section index to jump to
+   */
   scrollToSection(index) {
-    const targetSection = this.storySections[index];
-    if (targetSection && this.lenis) {
-      this.lenis.scrollTo(targetSection, {
-        offset: 0,
-        duration: 1.2
-      });
+    if (!this.lenis) return;
+
+    const last = this.eras.length - 1;
+    const idx = Math.min(Math.max(index, 0), last);
+
+    if (this.storySections[idx]) {
+      const target = this.getProgressScrollPosition(last > 0 ? idx / last : 0);
+      if (target !== null) {
+        // Nudge a single pixel past the boundary so floating-point rounding at
+        // an exact era boundary can never leave activeIdx one era behind.
+        // The Present dot (idx 0) must land exactly on progress=0 (the trigger
+        // start) — scrolling to literal 0 would put us BEFORE the trigger and
+        // yield negative progress, unfilling every dot.
+        const y = idx === 0
+          ? target
+          : Math.min(target + 1, this.storyScrollTrigger?.end ?? target);
+        this.lenis.scrollTo(y, {
+          duration: 1.2,
+          // Lenis' eased animation can stop a pixel or two short of the exact
+          // boundary (which would keep the previous dot active). Snap the
+          // final position deterministically to land exactly on the era.
+          onComplete: () => {
+            window.scrollTo(0, y);
+            if (window.ScrollTrigger) window.ScrollTrigger.update();
+          }
+        });
+        return;
+      }
+      this.lenis.scrollTo(this.storySections[idx], { offset: 0, duration: 1.2 });
+    }
+  }
+
+  /**
+   * Map a 0…1 story progress to the exact scroll offset that drives it.
+   * Prefers the registered ScrollTrigger geometry, with a DOM fallback.
+   * @param {number} progress
+   * @returns {number|null}
+   */
+  getProgressScrollPosition(progress) {
+    const p = Math.min(Math.max(progress, 0), 1);
+    const st = this.storyScrollTrigger;
+    let start;
+    let end;
+
+    if (st && Number.isFinite(st.start) && Number.isFinite(st.end)) {
+      start = st.start;
+      end = st.end;
+    } else if (this.storyContainer) {
+      start = this.storyContainer.getBoundingClientRect().top + window.scrollY;
+      end = start + this.storyContainer.scrollHeight - window.innerHeight;
+    } else {
+      return null;
+    }
+
+    if (!Number.isFinite(start) || !Number.isFinite(end)) return null;
+    return start + (end - start) * p;
+  }
+
+  startAutoPlay() {
+    if (!this.lenis || this.autoPlayActive) return;
+    this.autoPlayActive = true;
+    if (typeof this.onAutoPlayChange === 'function') {
+      this.onAutoPlayChange(this.autoPlayActive);
+    }
+    const endPosition = document.documentElement.scrollHeight - window.innerHeight;
+    if (typeof this.lenis.stop === 'function') {
+      this.lenis.stop();
+    }
+    this.lenis.scrollTo(endPosition, {
+      duration: this.autoPlayDuration,
+      easing: (t) => t
+    });
+
+    if (this.autoPlayTimeout !== null) {
+      window.clearTimeout(this.autoPlayTimeout);
+    }
+    this.autoPlayTimeout = window.setTimeout(() => {
+      this.stopAutoPlay();
+    }, this.autoPlayDuration * 1000);
+  }
+
+  stopAutoPlay() {
+    if (!this.lenis || !this.autoPlayActive) return;
+    this.autoPlayActive = false;
+    if (typeof this.lenis.stop === 'function') {
+      this.lenis.stop();
+    }
+    if (this.autoPlayTimeout !== null) {
+      window.clearTimeout(this.autoPlayTimeout);
+      this.autoPlayTimeout = null;
+    }
+    if (typeof this.onAutoPlayChange === 'function') {
+      this.onAutoPlayChange(this.autoPlayActive);
+    }
+  }
+
+  toggleAutoPlay() {
+    if (this.autoPlayActive) {
+      this.stopAutoPlay();
+    } else {
+      this.startAutoPlay();
     }
   }
 
   destroy() {
+    if (this.autoPlayActive) {
+      this.stopAutoPlay();
+    }
     if (this.lenis) {
       this.lenis.destroy();
       this.lenis = null;
