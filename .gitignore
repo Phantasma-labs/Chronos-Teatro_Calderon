@@ -10,5 +10,5 @@ coverage/
 # The build-time frame strip (src/assets/images/frames/ + src/data/frame-sources.js)
 # is generated from src/assets/videos/combined.mp4, but it is COMMITTED to git so
 # the app can be built and deployed without needing ffmpeg or the source video.
-# (The video itself is NOT committed; restore it + run `npm run extract-frames`
-# whenever the strip needs regenerating.)
+# Raw video source files must never be committed.
+src/assets/videos/combined.mp4
