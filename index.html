@@ -19,11 +19,16 @@
     <!-- hreflang omitted: single-URL static site, language switched client-side.
          If /en and /es pages are ever added, add <link rel="alternate" hreflang> here. -->
 
-    <!-- Google Fonts: Cinzel, Plus Jakarta Sans, JetBrains Mono -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700;900&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    
+    <!-- Fonts are self-hosted via @fontsource (imported in src/main.js) — no
+         render-blocking Google Fonts request. -->
+    <!-- LCP image preloads: frame-0121 is the first frame the hero renders
+         (reverse strip, Present era). Preloading starts the fetch during HTML
+         parse instead of after the JS bundle loads. The mobile variant is only
+         fetched on small viewports. Vite rewrites these hrefs to the hashed
+         output URLs, which match the imports in frame-sources.js. -->
+    <link rel="preload" as="image" href="/src/assets/images/frames/frame-0121.jpg" fetchpriority="high">
+    <link rel="preload" as="image" href="/src/assets/images/frames/mobile/frame-0121.jpg" media="(max-width: 768px)" fetchpriority="high">
+
     <link rel="stylesheet" href="/src/index.css" />
   </head>
   <body class="bg-[#050505] text-slate-100 min-h-screen selection:bg-[#f27d26]/30 selection:text-amber-200 flex flex-col overflow-x-hidden">

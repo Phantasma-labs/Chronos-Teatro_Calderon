@@ -1,0 +1,12 @@
+# Chronos: Teatro Calderón
+
+> An interactive scrollytelling experience that explores five historical eras of Teatro Fernando Calderón in Zacatecas, Mexico — from the royal jail of the 1830s to the 1993 UNESCO World Heritage restoration. Scroll-driven narrative with a frame-accurate cinematic visual, bilingual (English/Spanish).
+
+Key resources:
+- [Chronos: Teatro Calderón](https://chronos.phantasmalabs.com/): Single-page scrollytelling site presenting five eras of Teatro Fernando Calderón in Zacatecas, Mexico — the 1832 royal jail, the great fire of 1889, the Porfirian rebirth of 1897, the Mexican Revolution of 1914, and the 1993 UNESCO World Heritage designation. Bilingual English/Spanish with client-side language switching.
+
+Optional:
+- [Source code](https://github.com/Phantasma-labs/Chronos-Teatro_Calderon): Vite + vanilla JavaScript + Tailwind CSS v4 + GSAP + Lenis implementation of the scrollytelling experience, including the build-time frame-extraction pipeline.
+
+Details:
+- [robots.txt](https://chronos.phantasmalabs.com/robots.txt): Crawling rules for the site.
