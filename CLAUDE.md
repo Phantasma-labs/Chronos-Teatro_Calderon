@@ -17,7 +17,7 @@ npm run extract-frames  # Regenerate the frame strip; requires ffmpeg/ffprobe AN
 
 Deploy as a static site to **Cloudflare Pages** (build `npm run build`, output `dist`; `public/robots.txt` is copied in). Assets are root-relative — no `base` path.
 
-There are no tests. Regenerating the strip is tunable via env vars: `STEP=2 WIDTH=1242 QUALITY=5 FORMAT=jpg npm run extract-frames` (see `scripts/extract-frames.mjs` header). Extraction is manual only — there are no `predev`/`prebuild` hooks.
+There are no tests. Regenerating the strip is tunable via env vars: `STEP=2 WIDTH=1242 QUALITY=5 FORMAT=webp npm run extract-frames` — the committed strip is webp, so always pass `FORMAT=webp` (the script's default is `jpg`; running it bare will transcode the committed webp strip to jpg). `MOBILE_WIDTH=768` (default) and `MOBILE_SMALL_WIDTH=480` (default) control the two responsive mobile tiers. See `scripts/extract-frames.mjs` header. Extraction is manual only — there are no `predev`/`prebuild` hooks.
 
 ## Core architecture
 
@@ -25,7 +25,7 @@ The whole experience is one linear scroll pipeline:
 
 1. **`ScrollEngine`** (`src/modules/scroll-engine.js`) — Lenis smooth scrolling driven by `gsap.ticker` (with `lenis.on('scroll', ScrollTrigger.update)` sync). One big `ScrollTrigger` with `scrub: true` over `#story-sections-container` (5 sections × 220vh each) produces a single `progress` 0…1. Active era = `floor(progress * (eras - 1))`; the year ticker interpolates between adjacent era years. `scrollToSection(index)` (used by timeline dots) computes the exact scroll offset for `progress = idx/(n-1)` via the trigger's own geometry, **not** section DOM tops — aligning a section's top edge does not land on the right progress because sections are taller than the viewport. Keep that geometry math when touching navigation.
 
-2. **`FrameStripRenderer`** (`src/modules/frame-strip-renderer.js`) — maps progress → exact frame index and crossfades two `<img>` layers (`front`/`back` opacities `1-frac`/`frac`). `reverse: true` by default because the source video is chronological (1832→Present) while the narrative reads reverse-chronological (Present→1832): scroll down = travel back in time. Preloads a window of ±12/24 frames around the playhead. Frames render with `object-fit: contain` plus a brightness/contrast lift (`FRAME_FILTER`).
+2. **`FrameStripRenderer`** (`src/modules/frame-strip-renderer.js`) — maps progress → exact frame index and crossfades two `<img>` layers (`front`/`back` opacities `1-frac`/`frac`). `reverse: true` by default because the source video is chronological (1832→Present) while the narrative reads reverse-chronological (Present→1832): scroll down = travel back in time. Preloads a window of ±12/24 frames around the playhead. Frames render with `object-fit: contain` plus a brightness/contrast lift (`FRAME_FILTER`). Frames are delivered responsively — three build-time tiers (1242w desktop, 768w mobile via `<source media>`, 480w phone) are wired as width-descriptor `srcset` + a `sizes` expression (`(min-aspect-ratio: 1.327) 133vh, 100vw`) so the browser never downloads a frame larger than the hero renders; `selectStrip()` picks the matching tier for the ±12/24 preload window.
 
 3. **`UIController`** (`src/modules/ui-controller.js`) — floating current-era overlay (year + title, top-left; clicking it opens the detail modal), scroll arrow, detail modal, full-height year rail. Receives callbacks from ScrollEngine wired in `src/main.js`.
 

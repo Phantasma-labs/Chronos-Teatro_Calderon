@@ -208,10 +208,6 @@ export class UIController {
         <div class="relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl group">
           <img src="${era.imageSrc}" alt="${t(era.titleKey)}" class="w-full h-64 md:h-80 object-cover transform group-hover:scale-105 transition-transform duration-700" referrerPolicy="no-referrer" />
           <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-80"></div>
-          <div class="absolute bottom-3 left-4 right-4 text-[10px] font-mono text-white/50 flex justify-between uppercase tracking-widest">
-            <span>${t('ui.visualArchive')}</span>
-            <span>${era.yearDisplay}</span>
-          </div>
         </div>
 
         <div>

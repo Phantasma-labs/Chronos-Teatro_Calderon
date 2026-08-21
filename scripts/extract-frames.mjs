@@ -23,9 +23,12 @@
  *   WIDTH=1242    max output width (height follows the source aspect ratio)
  *   QUALITY=5     jpeg q-scale (2=best … 31) or webp quality (1 … 100)
  *   FORMAT=jpg    'jpg' | 'webp'
- *   MOBILE_WIDTH=900  width of the downscaled mobile strip (served via
+ *   MOBILE_WIDTH=768  width of the downscaled mobile strip (served via
  *                     <picture>/srcset on small viewports; generated from the
  *                     desktop frames, so no source video is required)
+ *   MOBILE_SMALL_WIDTH=480  width of the second, phone-tier mobile strip
+ *                     (served via srcset as the smallest candidate; generated
+ *                     from the desktop frames, no source video required)
  */
 import { spawnSync } from 'node:child_process';
 import {
@@ -58,12 +61,18 @@ const QUALITY = clampInt(process.env.QUALITY, 5, 1, 100);
 const FORMAT = (process.env.FORMAT || 'jpg').toLowerCase();
 const EXT = FORMAT === 'jpeg' ? 'jpg' : FORMAT;
 
-// Responsive mobile strip: a downscaled copy of the desktop frames served via
+// Responsive mobile strips: downscaled copies of the desktop frames served via
 // <picture>/srcset on small viewports (see FrameStripRenderer). Generated from
-// the desktop frames with ffmpeg — no source video required.
-const MOBILE_WIDTH = clampInt(process.env.MOBILE_WIDTH, 900, 320, 1920);
+// the desktop frames with ffmpeg — no source video required. The MOBILE_WIDTH
+// strip tops out at 768px because the mobile <picture> source only applies
+// below the 768px breakpoint; MOBILE_SMALL_WIDTH is the phone-tier candidate.
+const MOBILE_WIDTH = clampInt(process.env.MOBILE_WIDTH, 768, 320, 1920);
 const MOBILE_DIR = path.join(OUT_DIR, 'mobile');
 const MOBILE_MANIFEST = path.join(MOBILE_DIR, 'mobile-manifest.json');
+
+const MOBILE_SMALL_WIDTH = clampInt(process.env.MOBILE_SMALL_WIDTH, 480, 320, 1920);
+const MOBILE_SMALL_DIR = path.join(MOBILE_DIR, 'small');
+const MOBILE_SMALL_MANIFEST = path.join(MOBILE_SMALL_DIR, 'mobile-manifest.json');
 
 if (!['jpg', 'jpeg', 'webp'].includes(FORMAT)) {
   fail(`Unsupported FORMAT "${FORMAT}" (use 'jpg' or 'webp').`);
@@ -185,9 +194,9 @@ function ensureDesktopFormat() {
   if (existsSync(MANIFEST)) rmSync(MANIFEST, { force: true });
 }
 
-function listMobileFrames() {
-  if (!existsSync(MOBILE_DIR)) return [];
-  return readdirSync(MOBILE_DIR)
+function listMobileFrames(dir = MOBILE_DIR) {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir)
     .filter((file) => /^frame-\d{4}\.(?:jpg|jpeg|webp)$/.test(file))
     .sort();
 }
@@ -197,70 +206,73 @@ function totalBytes() {
 }
 
 /**
- * Downscale the desktop frame strip into MOBILE_DIR (one ffmpeg pass over the
- * `frame-%04d` sequence). Idempotent: skips when the recorded width + count +
- * format match. Returns the first mobile frame's probe metadata, or null when
- * there are no desktop frames to downscale.
+ * Downscale the desktop frame strip into a mobile strip directory (one ffmpeg
+ * pass over the `frame-%04d` sequence). Idempotent: skips when the recorded
+ * width + count + format match. Returns the first mobile frame's probe
+ * metadata, or null when there are no desktop frames to downscale.
  *
- * @param {number} desktopCount number of desktop frames to downscale
- * @param {string} [inputExt]   extension of the desktop frames to read
- *                              (defaults to the target EXT)
+ * @param {number} count    number of desktop frames to downscale
+ * @param {string} width    target strip width in px
+ * @param {string} dir      output directory for this strip
+ * @param {string} manifest manifest file recording width/count/format
+ * @param {string} [inputExt] extension of the desktop frames to read
+ *                            (defaults to the target EXT)
  */
-function generateMobileStrip(desktopCount, inputExt = EXT) {
-  if (desktopCount === 0) return null;
+function generateMobileStrip({ count, width, dir, manifest, inputExt = EXT }) {
+  if (count === 0) return null;
 
   let recorded = null;
-  if (existsSync(MOBILE_MANIFEST)) {
+  if (existsSync(manifest)) {
     try {
-      recorded = JSON.parse(readFileSync(MOBILE_MANIFEST, 'utf8'));
+      recorded = JSON.parse(readFileSync(manifest, 'utf8'));
     } catch {
       recorded = null;
     }
   }
-  const existing = listMobileFrames();
+  const existing = listMobileFrames(dir);
 
   if (
     recorded
-    && recorded.width === MOBILE_WIDTH
-    && recorded.count === desktopCount
+    && recorded.width === width
+    && recorded.count === count
     && recorded.format === FORMAT
-    && existing.length === desktopCount
+    && existing.length === count
   ) {
-    console.log(`   ✓ mobile strip up to date (${existing.length} frames @ ${MOBILE_WIDTH}px) — skipping.`);
-    return probeStream(path.join(MOBILE_DIR, existing[0]));
+    console.log(`   ✓ mobile strip up to date (${existing.length} frames @ ${width}px) — skipping.`);
+    return probeStream(path.join(dir, existing[0]));
   }
 
   if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) {
     fail('"ffmpeg" is not installed / not on PATH — required to generate the mobile frame strip.');
   }
 
-  mkdirSync(MOBILE_DIR, { recursive: true });
+  mkdirSync(dir, { recursive: true });
   // Clear any stale frames (e.g. a previous format's strip) so the count
   // check below only sees the freshly generated ones.
-  for (const file of listMobileFrames()) rmSync(path.join(MOBILE_DIR, file), { force: true });
+  for (const file of listMobileFrames(dir)) rmSync(path.join(dir, file), { force: true });
   const args = [
     '-hide_banner', '-loglevel', 'error', '-y',
     '-i', path.join(OUT_DIR, `frame-%04d.${inputExt}`),
-    '-vf', `scale=${MOBILE_WIDTH}:-2`,
+    '-vf', `scale=${width}:-2`,
     // Match the desktop extraction's numbering (frame-0000.jpg first); the
     // image2 muxer otherwise starts at 1, shifting every index by one.
     '-start_number', '0',
     ...(FORMAT === 'webp'
       ? ['-c:v', 'libwebp', '-quality', String(QUALITY), '-compression_level', '4']
       : ['-q:v', String(QUALITY)]),
-    path.join(MOBILE_DIR, `frame-%04d.${EXT}`)
+    path.join(dir, `frame-%04d.${EXT}`)
   ];
 
-  console.log(`   ⏳ generating mobile strip (${MOBILE_WIDTH}px) with ffmpeg…`);
+  console.log(`   ⏳ generating mobile strip (${width}px) with ffmpeg…`);
   run('ffmpeg', args);
 
-  const outCount = listMobileFrames().length;
-  if (outCount !== desktopCount) {
-    fail(`Expected ${desktopCount} mobile frames but got ${outCount}.`);
+  const outCount = listMobileFrames(dir).length;
+  if (outCount !== count) {
+    fail(`Expected ${count} mobile frames but got ${outCount}.`);
   }
-  writeFileSync(MOBILE_MANIFEST, `${JSON.stringify({ width: MOBILE_WIDTH, count: outCount, format: FORMAT }, null, 2)}\n`);
+  writeFileSync(manifest, `${JSON.stringify({ width, count: outCount, format: FORMAT }, null, 2)}\n`);
 
-  const mobileMeta = probeStream(path.join(MOBILE_DIR, listMobileFrames()[0]));
+  const mobileMeta = probeStream(path.join(dir, listMobileFrames(dir)[0]));
   console.log(`   ✓ mobile strip: ${outCount} frames (${mobileMeta.width}×${mobileMeta.height})`);
   return mobileMeta;
 }
@@ -268,7 +280,7 @@ function generateMobileStrip(desktopCount, inputExt = EXT) {
 // ---------------------------------------------------------------------------
 // Generated module writer — mirrors how `src/data/eras.js` imports era stills
 // ---------------------------------------------------------------------------
-function writeModule({ meta, fp, expected, outputW, outputH, mobileW, mobileH }) {
+function writeModule({ meta, fp, expected, outputW, outputH, mobileW, mobileH, smallW, smallH }) {
   const lines = [];
   lines.push('// ============================================================================');
   lines.push('// AUTO-GENERATED by `scripts/extract-frames.mjs` — DO NOT EDIT.');
@@ -280,6 +292,8 @@ function writeModule({ meta, fp, expected, outputW, outputH, mobileW, mobileH })
   lines.push(`export const FRAME_H = ${outputH};`);
   lines.push(`export const FRAME_MOBILE_W = ${mobileW};`);
   lines.push(`export const FRAME_MOBILE_H = ${mobileH};`);
+  lines.push(`export const FRAME_MOBILE_SMALL_W = ${smallW};`);
+  lines.push(`export const FRAME_MOBILE_SMALL_H = ${smallH};`);
   lines.push(`export const FRAME_STEP = ${fp.step};`);
   lines.push(`export const FRAME_FORMAT = '${fp.format}';`);
   lines.push(`export const SOURCE_FILE = '${path.basename(SOURCE_VIDEO)}';`);
@@ -306,6 +320,16 @@ function writeModule({ meta, fp, expected, outputW, outputH, mobileW, mobileH })
   }
   lines.push('');
   lines.push(`export const FRAME_SOURCES_MOBILE = [\n  ${mobileNames.join(',\n  ')}\n];`);
+  lines.push('');
+  const smallNames = [];
+  for (let i = 0; i < expected; i += 1) {
+    const padded = String(i).padStart(4, '0');
+    const id = `s${padded}`;
+    lines.push(`import ${id} from '../assets/images/frames/mobile/small/frame-${padded}.${EXT}';`);
+    smallNames.push(id);
+  }
+  lines.push('');
+  lines.push(`export const FRAME_SOURCES_MOBILE_SMALL = [\n  ${smallNames.join(',\n  ')}\n];`);
   lines.push('');
   writeFileSync(OUT_MODULE, `${lines.join('\n')}`);
 }
@@ -350,10 +374,11 @@ function main() {
       console.log(`   ✓ committed frame strip complete (${existingCount} frames) — skipping extraction.`);
       // Transcode the committed strip to the target FORMAT when it differs
       // (e.g. converting the committed JPEG strip to WebP), then regenerate
-      // the mobile strip from whatever format the desktop frames are in.
+      // the mobile strips from whatever format the desktop frames are in.
       ensureDesktopFormat();
       const inputExt = detectFrameExt();
-      const mobileMeta = generateMobileStrip(existingCount, inputExt);
+      const mobileMeta = generateMobileStrip({ count: existingCount, width: MOBILE_WIDTH, dir: MOBILE_DIR, manifest: MOBILE_MANIFEST, inputExt });
+      const smallMeta = generateMobileStrip({ count: existingCount, width: MOBILE_SMALL_WIDTH, dir: MOBILE_SMALL_DIR, manifest: MOBILE_SMALL_MANIFEST, inputExt });
       writeModule({
         meta: null,
         fp: {
@@ -367,7 +392,9 @@ function main() {
         outputW: declared.w ?? 0,
         outputH: declared.h ?? 0,
         mobileW: mobileMeta?.width ?? 0,
-        mobileH: mobileMeta?.height ?? 0
+        mobileH: mobileMeta?.height ?? 0,
+        smallW: smallMeta?.width ?? 0,
+        smallH: smallMeta?.height ?? 0
       });
       console.log(`   ✓ ${path.relative(ROOT, OUT_MODULE)} up to date.\n`);
       return;
@@ -410,7 +437,8 @@ function main() {
     && existingCount === expected
   ) {
     console.log(`   ✓ already up to date (${existingCount} frames) — skipping extraction.`);
-    const mobileMeta = generateMobileStrip(existingCount);
+    const mobileMeta = generateMobileStrip({ count: existingCount, width: MOBILE_WIDTH, dir: MOBILE_DIR, manifest: MOBILE_MANIFEST });
+    const smallMeta = generateMobileStrip({ count: existingCount, width: MOBILE_SMALL_WIDTH, dir: MOBILE_SMALL_DIR, manifest: MOBILE_SMALL_MANIFEST });
     writeModule({
       meta,
       fp,
@@ -418,7 +446,9 @@ function main() {
       outputW: existing.outputW,
       outputH: existing.outputH,
       mobileW: mobileMeta?.width ?? 0,
-      mobileH: mobileMeta?.height ?? 0
+      mobileH: mobileMeta?.height ?? 0,
+      smallW: smallMeta?.width ?? 0,
+      smallH: smallMeta?.height ?? 0
     });
     console.log(`   ✓ ${path.relative(ROOT, OUT_MODULE)} up to date.\n`);
     return;
@@ -449,7 +479,8 @@ function main() {
   }
 
   const outputMeta = probeStream(path.join(OUT_DIR, listFrames()[0]));
-  const mobileMeta = generateMobileStrip(outputCount);
+  const mobileMeta = generateMobileStrip({ count: outputCount, width: MOBILE_WIDTH, dir: MOBILE_DIR, manifest: MOBILE_MANIFEST });
+  const smallMeta = generateMobileStrip({ count: outputCount, width: MOBILE_SMALL_WIDTH, dir: MOBILE_SMALL_DIR, manifest: MOBILE_SMALL_MANIFEST });
   const manifest = {
     fingerprint: fp,
     outputW: outputMeta.width,
@@ -465,7 +496,9 @@ function main() {
     outputW: outputMeta.width,
     outputH: outputMeta.height,
     mobileW: mobileMeta?.width ?? 0,
-    mobileH: mobileMeta?.height ?? 0
+    mobileH: mobileMeta?.height ?? 0,
+    smallW: smallMeta?.width ?? 0,
+    smallH: smallMeta?.height ?? 0
   });
 
   const total = totalBytes();

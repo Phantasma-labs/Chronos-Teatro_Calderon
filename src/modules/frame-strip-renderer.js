@@ -13,10 +13,34 @@
  * narrative exactly (scroll down = travel back in time), mirroring what the
  * old 5-image crossfade produced. Set `reverse: false` to scrunch forward.
  *
+ * Responsive delivery: three strip tiers are generated at build time (see
+ * scripts/extract-frames.mjs) — desktop (1242w), mobile (768w, for the ≤768px
+ * <picture> source) and mobile-small (480w). Each <img>/<source> carries a
+ * srcset with width descriptors plus a sizes expression, so the browser only
+ * downloads the tier that matches the current viewport; the hero never
+ * fetches a frame larger than it displays.
+ *
  * Exposes the same surface the ScrollEngine expects:
  *   - updateScrollState(globalProgress)
  *   - destroy()
  */
+
+import { FRAME_W, FRAME_H, FRAME_MOBILE_W, FRAME_MOBILE_SMALL_W } from '../data/frame-sources.js';
+
+// Responsive tier widths (px), mirroring the constants extract-frames.mjs
+// writes into frame-sources.js. Used to build the srcset width descriptors.
+const DESKTOP_W = FRAME_W;
+const MOBILE_W = FRAME_MOBILE_W;
+const MOBILE_SMALL_W = FRAME_MOBILE_SMALL_W;
+
+// The hero letterboxes the frame with object-fit: contain inside a full-viewport
+// box, so the frame's rendered width is `min(100vw, 100vh × aspect)`. That is
+// expressed exactly as a `sizes` value: in a viewport wider than the frame's
+// aspect ratio the height is the constraint (width = 133vh), otherwise the
+// width is (100vw). This lets the browser pick the correct srcset candidate
+// instead of always assuming 100vw.
+const FRAME_ASPECT = FRAME_W / FRAME_H;
+const FRAME_SIZES = `(min-aspect-ratio: ${FRAME_ASPECT.toFixed(3)}) ${Math.round(FRAME_ASPECT * 100)}vh, 100vw`;
 
 // Frames kept decoded ahead of the playhead to keep fast scrubbing seamless.
 // Generously sized so fast wheel/touch scrubbing rarely hits an uncached frame
@@ -47,14 +71,16 @@ export class FrameStripRenderer {
    * @param {{
    *   frameSources: string[],
    *   mobileSources?: string[],
+   *   smallMobileSources?: string[],
    *   frameCount?: number,
    *   reverse?: boolean
    * }} options
    */
-  constructor(containerElement, { frameSources = [], mobileSources = [], frameCount = 0, reverse = true } = {}) {
+  constructor(containerElement, { frameSources = [], mobileSources = [], smallMobileSources = [], frameCount = 0, reverse = true } = {}) {
     this.container = containerElement;
     this.sources = frameSources;
     this.mobileSources = mobileSources;
+    this.smallMobileSources = smallMobileSources;
     this.count = frameCount || frameSources.length;
     this.reverse = reverse;
 
@@ -92,7 +118,7 @@ export class FrameStripRenderer {
 
     const source = document.createElement('source');
     source.media = MOBILE_MEDIA_QUERY;
-    source.sizes = '100vw';
+    source.sizes = FRAME_SIZES;
 
     const img = document.createElement('img');
     img.alt = '';
@@ -107,6 +133,7 @@ export class FrameStripRenderer {
     img.style.objectFit = FRAME_OBJECT_FIT;
     img.loading = 'eager';
     img.fetchPriority = 'high';
+    img.sizes = FRAME_SIZES;
     img.style.filter = FRAME_FILTER;
     img.style.opacity = '0';
     img.style.pointerEvents = 'none';
@@ -162,24 +189,34 @@ export class FrameStripRenderer {
     this[key] = index;
     const src = this.sources[index];
     const mobile = this.mobileSources[index];
+    const small = this.smallMobileSources[index];
     if (!src) return;
     // Setting the same value is a no-op in browsers, but the guard above
     // keeps the bookkeeping explicit while scrubbing back and forth.
     layer.img.src = src;
-    if (mobile) layer.source.srcset = mobile;
+    if (!mobile) return;
+    // Responsive tiers via width-descriptor srcsets: the desktop <img> offers
+    // the 768px strip as its small candidate (browser falls back to <source>
+    // below 768px), and the ≤768px <source> adds the 480px phone tier so
+    // phones never download a frame wider than they render.
+    layer.img.srcset = `${mobile} ${MOBILE_W}w, ${src} ${DESKTOP_W}w`;
+    layer.source.srcset = small
+      ? `${small} ${MOBILE_SMALL_W}w, ${mobile} ${MOBILE_W}w`
+      : `${mobile} ${MOBILE_W}w`;
   }
 
   /**
    * Warm the browser cache for a small window of frames around the playhead
    * so mid-scroll src swaps decode from cache instead of popping in blank.
    * Preloads whichever strip the current viewport will actually render (the
-   * mobile strip on small viewports), so the preload bytes are never wasted.
+   * 480px phone tier on small phones, the 768px mobile tier on tablets /
+   * small desktops, the 1242px desktop tier on large screens), so the
+   * preload bytes are never wasted on a tier the viewport won't use.
    */
   preloadAround(center) {
     const start = Math.max(0, center - PRELOAD_BACK);
     const end = Math.min(this.count - 1, center + PRELOAD_FRONT);
-    const isMobile = window.matchMedia(MOBILE_MEDIA_QUERY).matches;
-    const srcList = isMobile && this.mobileSources.length ? this.mobileSources : this.sources;
+    const srcList = this.selectStrip();
 
     for (let i = start; i <= end; i += 1) {
       if (this.preloading.has(i)) continue;
@@ -193,6 +230,39 @@ export class FrameStripRenderer {
     }
   }
 
+  /**
+   * Pick which strip the browser would actually request for the current
+   * viewport. Re-derives the srcset selection the <picture> makes: the hero's
+   * rendered frame width (`sizes` = min(100vw, 100vh × aspect)) scaled by DPR,
+   * then the smallest candidate ≥ that, else the largest. Keeps preloads on
+   * exactly the tier that will render.
+   */
+  selectStrip() {
+    const vw = window.innerWidth || 0;
+    const vh = window.innerHeight || 0;
+    const renderedW = Math.min(vw, vh * FRAME_ASPECT) * (window.devicePixelRatio || 1);
+
+    let candidates;
+    if (window.matchMedia(MOBILE_MEDIA_QUERY).matches) {
+      // <source> media query applies ≤768px: phone + mobile tiers.
+      candidates = [
+        { w: MOBILE_SMALL_W, list: this.smallMobileSources },
+        { w: MOBILE_W, list: this.mobileSources }
+      ];
+    } else {
+      // <img> srcset applies >768px: mobile (small candidate) + desktop tiers.
+      candidates = [
+        { w: MOBILE_W, list: this.mobileSources },
+        { w: DESKTOP_W, list: this.sources }
+      ];
+    }
+
+    for (const { w, list } of candidates) {
+      if (list.length && w >= renderedW) return list;
+    }
+    return candidates[candidates.length - 1].list;
+  }
+
   destroy() {
     if (this.front?.picture?.parentNode) this.front.picture.parentNode.removeChild(this.front.picture);
     if (this.back?.picture?.parentNode) this.back.picture.parentNode.removeChild(this.back.picture);
@@ -200,6 +270,7 @@ export class FrameStripRenderer {
     this.back = null;
     this.sources = [];
     this.mobileSources = [];
+    this.smallMobileSources = [];
     this.count = 0;
     this.preloading.clear();
     this.container = null;

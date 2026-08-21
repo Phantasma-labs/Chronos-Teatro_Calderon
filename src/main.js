@@ -14,7 +14,7 @@ import '@fontsource/jetbrains-mono/400.css';
 import '@fontsource/jetbrains-mono/600.css';
 
 import { ERAS_DATA } from './data/eras.js';
-import { FRAME_COUNT, FRAME_SOURCES, FRAME_SOURCES_MOBILE } from './data/frame-sources.js';
+import { FRAME_COUNT, FRAME_SOURCES, FRAME_SOURCES_MOBILE, FRAME_SOURCES_MOBILE_SMALL } from './data/frame-sources.js';
 import { FrameStripRenderer } from './modules/frame-strip-renderer.js';
 import { ScrollEngine } from './modules/scroll-engine.js';
 import { UIController } from './modules/ui-controller.js';
@@ -89,6 +89,7 @@ document.addEventListener('DOMContentLoaded', () => {
   heroRenderer = new FrameStripRenderer(heroContainer, {
     frameSources: FRAME_SOURCES,
     mobileSources: FRAME_SOURCES_MOBILE,
+    smallMobileSources: FRAME_SOURCES_MOBILE_SMALL,
     frameCount: FRAME_COUNT,
     // Story sections read Present → 1832 while the combined.mp4 frame strip is
     // chronological (1832 → Present); reverse=true keeps visuals in sync with

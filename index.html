@@ -23,11 +23,19 @@
          render-blocking Google Fonts request. -->
     <!-- LCP image preloads: frame-0121 is the first frame the hero renders
          (reverse strip, Present era). Preloading starts the fetch during HTML
-         parse instead of after the JS bundle loads. The mobile variant is only
-         fetched on small viewports. Vite rewrites these hrefs to the hashed
-         output URLs, which match the imports in frame-sources.js. -->
-    <link rel="preload" as="image" href="/src/assets/images/frames/frame-0121.webp" fetchpriority="high">
-    <link rel="preload" as="image" href="/src/assets/images/frames/mobile/frame-0121.webp" media="(max-width: 768px)" fetchpriority="high">
+         parse instead of after the JS bundle loads. The imagesrcset tiers
+         (desktop 1242w / mobile 768w, and 768w / 480w under 768px) mirror the
+         srcset FrameStripRenderer builds, so the preload fetches exactly the
+         size the viewport will render — never a frame larger than displayed.
+         imagesizes = rendered width of the contain-fitted hero (min(100vw,
+         100vh × aspect) = 133vh in a viewport wider than the frame). Vite
+         rewrites these to the hashed output URLs matching frame-sources.js. -->
+    <link rel="preload" as="image" href="/src/assets/images/frames/frame-0121.webp"
+          imagesrcset="/src/assets/images/frames/frame-0121.webp 1242w, /src/assets/images/frames/mobile/frame-0121.webp 768w"
+          imagesizes="(min-aspect-ratio: 1.327) 133vh, 100vw" fetchpriority="high">
+    <link rel="preload" as="image" href="/src/assets/images/frames/mobile/frame-0121.webp" media="(max-width: 768px)"
+          imagesrcset="/src/assets/images/frames/mobile/frame-0121.webp 768w, /src/assets/images/frames/mobile/small/frame-0121.webp 480w"
+          imagesizes="(min-aspect-ratio: 1.327) 133vh, 100vw" fetchpriority="high">
 
     <link rel="stylesheet" href="/src/index.css" />
   </head>
@@ -44,14 +52,16 @@
       <div id="scroll-progress-bar" class="h-full bg-gradient-to-r from-[#ea580c] via-[#f27d26] to-[#ffaa66] w-0 transition-all duration-100 ease-out shadow-[0_0_12px_#f27d26]"></div>
     </div>
 
-    <!-- Floating Era Overlay (current year + title, opens the detail modal) -->
+    <!-- Floating Era Overlay (current year + title, opens the detail modal).
+         Title is constrained to the year's monospace width (~5.4rem mobile /
+         ~9rem desktop, 4-digit years) so it wraps in the same column. -->
     <button id="era-overlay-btn" type="button" aria-haspopup="dialog"
             class="fixed top-6 left-6 md:top-10 md:left-10 z-40 text-left group cursor-pointer select-none">
       <div id="era-overlay-year" class="font-mono text-4xl md:text-6xl font-bold text-[#f27d26] leading-none tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
         1993
       </div>
       <div class="w-10 h-px bg-[#f27d26]/60 my-2.5 group-hover:w-16 transition-all duration-500"></div>
-      <div id="era-overlay-title" class="font-serif text-white/90 text-sm md:text-base uppercase tracking-[0.12em] md:tracking-[0.18em] leading-snug max-w-[calc(100vw-3rem)] lg:max-w-[calc(100vw-16rem)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+      <div id="era-overlay-title" class="font-serif text-white/90 text-sm md:text-base uppercase tracking-[0.12em] md:tracking-[0.18em] leading-snug max-w-[5.4rem] md:max-w-[9rem] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
         UNESCO World Heritage
       </div>
       <div class="mt-2 text-[10px] font-mono uppercase tracking-widest text-white/40 group-hover:text-[#f27d26] transition-colors duration-300">
@@ -96,7 +106,7 @@
          otherwise preventDefault wheel AND touch, blocking the modal's own
          scroll). overscroll-contain stops scroll chaining to the page behind. -->
     <div id="detail-modal" data-lenis-prevent class="fixed inset-0 z-50 bg-black/85 backdrop-blur-2xl hidden items-center justify-center p-4 md:p-8 overflow-y-auto overscroll-contain">
-      <div class="bg-zinc-950 border border-white/10 max-w-2xl w-full rounded-3xl p-6 md:p-8 relative shadow-2xl my-auto animate-fadeIn">
+      <div class="bg-zinc-950 border border-white/10 max-w-[84rem] w-full rounded-3xl p-6 md:p-8 relative shadow-2xl my-auto animate-fadeIn">
         <button id="modal-close-btn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 border border-white/10 text-white/60 hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="Close Modal (Esc)" data-i18n-title="ui.closeModal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>

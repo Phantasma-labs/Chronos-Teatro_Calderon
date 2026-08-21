@@ -6,8 +6,10 @@
 export const FRAME_COUNT = 122;
 export const FRAME_W = 1242;
 export const FRAME_H = 936;
-export const FRAME_MOBILE_W = 900;
-export const FRAME_MOBILE_H = 678;
+export const FRAME_MOBILE_W = 768;
+export const FRAME_MOBILE_H = 578;
+export const FRAME_MOBILE_SMALL_W = 480;
+export const FRAME_MOBILE_SMALL_H = 362;
 export const FRAME_STEP = 4;
 export const FRAME_FORMAT = 'webp';
 export const SOURCE_FILE = 'combined.mp4';
@@ -509,4 +511,252 @@ export const FRAME_SOURCES_MOBILE = [
   m0119,
   m0120,
   m0121
+];
+
+import s0000 from '../assets/images/frames/mobile/small/frame-0000.webp';
+import s0001 from '../assets/images/frames/mobile/small/frame-0001.webp';
+import s0002 from '../assets/images/frames/mobile/small/frame-0002.webp';
+import s0003 from '../assets/images/frames/mobile/small/frame-0003.webp';
+import s0004 from '../assets/images/frames/mobile/small/frame-0004.webp';
+import s0005 from '../assets/images/frames/mobile/small/frame-0005.webp';
+import s0006 from '../assets/images/frames/mobile/small/frame-0006.webp';
+import s0007 from '../assets/images/frames/mobile/small/frame-0007.webp';
+import s0008 from '../assets/images/frames/mobile/small/frame-0008.webp';
+import s0009 from '../assets/images/frames/mobile/small/frame-0009.webp';
+import s0010 from '../assets/images/frames/mobile/small/frame-0010.webp';
+import s0011 from '../assets/images/frames/mobile/small/frame-0011.webp';
+import s0012 from '../assets/images/frames/mobile/small/frame-0012.webp';
+import s0013 from '../assets/images/frames/mobile/small/frame-0013.webp';
+import s0014 from '../assets/images/frames/mobile/small/frame-0014.webp';
+import s0015 from '../assets/images/frames/mobile/small/frame-0015.webp';
+import s0016 from '../assets/images/frames/mobile/small/frame-0016.webp';
+import s0017 from '../assets/images/frames/mobile/small/frame-0017.webp';
+import s0018 from '../assets/images/frames/mobile/small/frame-0018.webp';
+import s0019 from '../assets/images/frames/mobile/small/frame-0019.webp';
+import s0020 from '../assets/images/frames/mobile/small/frame-0020.webp';
+import s0021 from '../assets/images/frames/mobile/small/frame-0021.webp';
+import s0022 from '../assets/images/frames/mobile/small/frame-0022.webp';
+import s0023 from '../assets/images/frames/mobile/small/frame-0023.webp';
+import s0024 from '../assets/images/frames/mobile/small/frame-0024.webp';
+import s0025 from '../assets/images/frames/mobile/small/frame-0025.webp';
+import s0026 from '../assets/images/frames/mobile/small/frame-0026.webp';
+import s0027 from '../assets/images/frames/mobile/small/frame-0027.webp';
+import s0028 from '../assets/images/frames/mobile/small/frame-0028.webp';
+import s0029 from '../assets/images/frames/mobile/small/frame-0029.webp';
+import s0030 from '../assets/images/frames/mobile/small/frame-0030.webp';
+import s0031 from '../assets/images/frames/mobile/small/frame-0031.webp';
+import s0032 from '../assets/images/frames/mobile/small/frame-0032.webp';
+import s0033 from '../assets/images/frames/mobile/small/frame-0033.webp';
+import s0034 from '../assets/images/frames/mobile/small/frame-0034.webp';
+import s0035 from '../assets/images/frames/mobile/small/frame-0035.webp';
+import s0036 from '../assets/images/frames/mobile/small/frame-0036.webp';
+import s0037 from '../assets/images/frames/mobile/small/frame-0037.webp';
+import s0038 from '../assets/images/frames/mobile/small/frame-0038.webp';
+import s0039 from '../assets/images/frames/mobile/small/frame-0039.webp';
+import s0040 from '../assets/images/frames/mobile/small/frame-0040.webp';
+import s0041 from '../assets/images/frames/mobile/small/frame-0041.webp';
+import s0042 from '../assets/images/frames/mobile/small/frame-0042.webp';
+import s0043 from '../assets/images/frames/mobile/small/frame-0043.webp';
+import s0044 from '../assets/images/frames/mobile/small/frame-0044.webp';
+import s0045 from '../assets/images/frames/mobile/small/frame-0045.webp';
+import s0046 from '../assets/images/frames/mobile/small/frame-0046.webp';
+import s0047 from '../assets/images/frames/mobile/small/frame-0047.webp';
+import s0048 from '../assets/images/frames/mobile/small/frame-0048.webp';
+import s0049 from '../assets/images/frames/mobile/small/frame-0049.webp';
+import s0050 from '../assets/images/frames/mobile/small/frame-0050.webp';
+import s0051 from '../assets/images/frames/mobile/small/frame-0051.webp';
+import s0052 from '../assets/images/frames/mobile/small/frame-0052.webp';
+import s0053 from '../assets/images/frames/mobile/small/frame-0053.webp';
+import s0054 from '../assets/images/frames/mobile/small/frame-0054.webp';
+import s0055 from '../assets/images/frames/mobile/small/frame-0055.webp';
+import s0056 from '../assets/images/frames/mobile/small/frame-0056.webp';
+import s0057 from '../assets/images/frames/mobile/small/frame-0057.webp';
+import s0058 from '../assets/images/frames/mobile/small/frame-0058.webp';
+import s0059 from '../assets/images/frames/mobile/small/frame-0059.webp';
+import s0060 from '../assets/images/frames/mobile/small/frame-0060.webp';
+import s0061 from '../assets/images/frames/mobile/small/frame-0061.webp';
+import s0062 from '../assets/images/frames/mobile/small/frame-0062.webp';
+import s0063 from '../assets/images/frames/mobile/small/frame-0063.webp';
+import s0064 from '../assets/images/frames/mobile/small/frame-0064.webp';
+import s0065 from '../assets/images/frames/mobile/small/frame-0065.webp';
+import s0066 from '../assets/images/frames/mobile/small/frame-0066.webp';
+import s0067 from '../assets/images/frames/mobile/small/frame-0067.webp';
+import s0068 from '../assets/images/frames/mobile/small/frame-0068.webp';
+import s0069 from '../assets/images/frames/mobile/small/frame-0069.webp';
+import s0070 from '../assets/images/frames/mobile/small/frame-0070.webp';
+import s0071 from '../assets/images/frames/mobile/small/frame-0071.webp';
+import s0072 from '../assets/images/frames/mobile/small/frame-0072.webp';
+import s0073 from '../assets/images/frames/mobile/small/frame-0073.webp';
+import s0074 from '../assets/images/frames/mobile/small/frame-0074.webp';
+import s0075 from '../assets/images/frames/mobile/small/frame-0075.webp';
+import s0076 from '../assets/images/frames/mobile/small/frame-0076.webp';
+import s0077 from '../assets/images/frames/mobile/small/frame-0077.webp';
+import s0078 from '../assets/images/frames/mobile/small/frame-0078.webp';
+import s0079 from '../assets/images/frames/mobile/small/frame-0079.webp';
+import s0080 from '../assets/images/frames/mobile/small/frame-0080.webp';
+import s0081 from '../assets/images/frames/mobile/small/frame-0081.webp';
+import s0082 from '../assets/images/frames/mobile/small/frame-0082.webp';
+import s0083 from '../assets/images/frames/mobile/small/frame-0083.webp';
+import s0084 from '../assets/images/frames/mobile/small/frame-0084.webp';
+import s0085 from '../assets/images/frames/mobile/small/frame-0085.webp';
+import s0086 from '../assets/images/frames/mobile/small/frame-0086.webp';
+import s0087 from '../assets/images/frames/mobile/small/frame-0087.webp';
+import s0088 from '../assets/images/frames/mobile/small/frame-0088.webp';
+import s0089 from '../assets/images/frames/mobile/small/frame-0089.webp';
+import s0090 from '../assets/images/frames/mobile/small/frame-0090.webp';
+import s0091 from '../assets/images/frames/mobile/small/frame-0091.webp';
+import s0092 from '../assets/images/frames/mobile/small/frame-0092.webp';
+import s0093 from '../assets/images/frames/mobile/small/frame-0093.webp';
+import s0094 from '../assets/images/frames/mobile/small/frame-0094.webp';
+import s0095 from '../assets/images/frames/mobile/small/frame-0095.webp';
+import s0096 from '../assets/images/frames/mobile/small/frame-0096.webp';
+import s0097 from '../assets/images/frames/mobile/small/frame-0097.webp';
+import s0098 from '../assets/images/frames/mobile/small/frame-0098.webp';
+import s0099 from '../assets/images/frames/mobile/small/frame-0099.webp';
+import s0100 from '../assets/images/frames/mobile/small/frame-0100.webp';
+import s0101 from '../assets/images/frames/mobile/small/frame-0101.webp';
+import s0102 from '../assets/images/frames/mobile/small/frame-0102.webp';
+import s0103 from '../assets/images/frames/mobile/small/frame-0103.webp';
+import s0104 from '../assets/images/frames/mobile/small/frame-0104.webp';
+import s0105 from '../assets/images/frames/mobile/small/frame-0105.webp';
+import s0106 from '../assets/images/frames/mobile/small/frame-0106.webp';
+import s0107 from '../assets/images/frames/mobile/small/frame-0107.webp';
+import s0108 from '../assets/images/frames/mobile/small/frame-0108.webp';
+import s0109 from '../assets/images/frames/mobile/small/frame-0109.webp';
+import s0110 from '../assets/images/frames/mobile/small/frame-0110.webp';
+import s0111 from '../assets/images/frames/mobile/small/frame-0111.webp';
+import s0112 from '../assets/images/frames/mobile/small/frame-0112.webp';
+import s0113 from '../assets/images/frames/mobile/small/frame-0113.webp';
+import s0114 from '../assets/images/frames/mobile/small/frame-0114.webp';
+import s0115 from '../assets/images/frames/mobile/small/frame-0115.webp';
+import s0116 from '../assets/images/frames/mobile/small/frame-0116.webp';
+import s0117 from '../assets/images/frames/mobile/small/frame-0117.webp';
+import s0118 from '../assets/images/frames/mobile/small/frame-0118.webp';
+import s0119 from '../assets/images/frames/mobile/small/frame-0119.webp';
+import s0120 from '../assets/images/frames/mobile/small/frame-0120.webp';
+import s0121 from '../assets/images/frames/mobile/small/frame-0121.webp';
+
+export const FRAME_SOURCES_MOBILE_SMALL = [
+  s0000,
+  s0001,
+  s0002,
+  s0003,
+  s0004,
+  s0005,
+  s0006,
+  s0007,
+  s0008,
+  s0009,
+  s0010,
+  s0011,
+  s0012,
+  s0013,
+  s0014,
+  s0015,
+  s0016,
+  s0017,
+  s0018,
+  s0019,
+  s0020,
+  s0021,
+  s0022,
+  s0023,
+  s0024,
+  s0025,
+  s0026,
+  s0027,
+  s0028,
+  s0029,
+  s0030,
+  s0031,
+  s0032,
+  s0033,
+  s0034,
+  s0035,
+  s0036,
+  s0037,
+  s0038,
+  s0039,
+  s0040,
+  s0041,
+  s0042,
+  s0043,
+  s0044,
+  s0045,
+  s0046,
+  s0047,
+  s0048,
+  s0049,
+  s0050,
+  s0051,
+  s0052,
+  s0053,
+  s0054,
+  s0055,
+  s0056,
+  s0057,
+  s0058,
+  s0059,
+  s0060,
+  s0061,
+  s0062,
+  s0063,
+  s0064,
+  s0065,
+  s0066,
+  s0067,
+  s0068,
+  s0069,
+  s0070,
+  s0071,
+  s0072,
+  s0073,
+  s0074,
+  s0075,
+  s0076,
+  s0077,
+  s0078,
+  s0079,
+  s0080,
+  s0081,
+  s0082,
+  s0083,
+  s0084,
+  s0085,
+  s0086,
+  s0087,
+  s0088,
+  s0089,
+  s0090,
+  s0091,
+  s0092,
+  s0093,
+  s0094,
+  s0095,
+  s0096,
+  s0097,
+  s0098,
+  s0099,
+  s0100,
+  s0101,
+  s0102,
+  s0103,
+  s0104,
+  s0105,
+  s0106,
+  s0107,
+  s0108,
+  s0109,
+  s0110,
+  s0111,
+  s0112,
+  s0113,
+  s0114,
+  s0115,
+  s0116,
+  s0117,
+  s0118,
+  s0119,
+  s0120,
+  s0121
 ];
