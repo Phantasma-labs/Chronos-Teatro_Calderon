@@ -7,7 +7,7 @@ Chronos is an interactive scrollytelling experience that explores five historica
 - Immersive full-screen **frame-accurate scrubbing**: every scroll position maps to an exact frame index of the rendered cinematic sequence
 - Build-time frame extraction — no video decoding in the browser while scrolling (the Apple / NYT scrollytelling pattern)
 - Instant response: scrub response is a plain two-layer image-opacity crossfade
-- Scroll-driven storytelling with animated section reveals
+- Scroll-driven storytelling with a scrubbable hero visual and era navigation
 - Responsive timeline UI and era navigation
 - Lightweight, modular vanilla JavaScript architecture
 - Tailwind CSS v4 styling and Vite-based development workflow
@@ -44,6 +44,18 @@ Build for production:
 npm run build
 ```
 
+## Deployment
+
+Static site — deploy to **Cloudflare Pages** straight from the GitHub repo:
+
+- Build command: `npm run build`
+- Output directory: `dist`
+- No framework preset or extra config; assets are root-relative, so no `base` is needed.
+
+`public/robots.txt` is copied into the output automatically. After the Pages domain
+is live, uncomment the `Sitemap:` line there and add the canonical / `og:image` meta
+tags to `index.html` (they're intentionally omitted until a real URL exists).
+
 ## The Frame-Extraction Pipeline
 
 The hero visual is a **scrubbable strip of still frames** extracted from a source
@@ -61,10 +73,9 @@ video (1832 → Present, chronological) with ffmpeg:
 
 The generated `frames/` and `src/data/frame-sources.js` are **committed to git**
 (currently 122 frames @ `STEP=4`) so the app can be built and deployed with no
-ffmpeg and no source video. The script runs automatically before `vite dev`/`vite
-build` via the `predev`/`prebuild` hooks; when the source video is absent it
-verifies the committed strip is complete and simply skips extraction. The source
-video itself is **not** committed — restore it locally only when you need to
+ffmpeg and no source video. When the source video is absent, the script verifies
+the committed strip is complete and simply skips extraction. The source video
+itself is **not** committed — restore it locally only when you need to
 regenerate the strip (e.g. after changing the tuning or the source footage).
 
 Tune the strip with env vars (then re-run `npm run extract-frames`):

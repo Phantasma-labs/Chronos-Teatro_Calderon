@@ -1,0 +1,93 @@
+{
+  "meta": {
+    "title": "Teatro Calderón — Cinco Eras de Historia en Zacatecas",
+    "description": "Un viaje interactivo de scrollytelling a través de cinco eras históricas del Teatro Fernando Calderón en Zacatecas, México — desde la cárcel real de la década de 1830 hasta la restauración reconocida por la UNESCO en 1993.",
+    "ogTitle": "Teatro Calderón — Cinco Eras de Historia en Zacatecas",
+    "ogDescription": "Recorre 200 años del Teatro Fernando Calderón: la cárcel real, el gran incendio de 1889, el renacimiento porfiriano, la Revolución y el Patrimonio Mundial de la UNESCO.",
+    "twitterTitle": "Teatro Calderón — Cinco Eras de Historia en Zacatecas",
+    "twitterDescription": "Un viaje interactivo de scrollytelling por cinco eras del Teatro Fernando Calderón en Zacatecas, México."
+  },
+  "ui": {
+    "viewChronicle": "Ver la crónica",
+    "scrollDown": "Desplázate hacia abajo",
+    "closeModal": "Cerrar modal (Esc)",
+    "eraTimeline": "Línea de tiempo de las eras",
+    "chronicleLegacy": "Crónica y Legado",
+    "historicalContext": "Contexto Histórico",
+    "visualArchive": "Archivo Visual Histórico",
+    "noscript": {
+      "title": "Teatro Calderón",
+      "body": "Esta experiencia necesita JavaScript: recorre dos siglos de la historia del teatro, fotograma a fotograma."
+    },
+    "footer": {
+      "languageLabel": "Idioma"
+    }
+  },
+  "eras": {
+    "unesco": {
+      "title": "Patrimonio Mundial de la UNESCO",
+      "subtitle": "Restauración y Reconocimiento Mundial",
+      "badge": "PATRIMONIO MUNDIAL",
+      "description": "Tras décadas de decadencia —años como cine e incluso como instalaciones universitarias—, el Teatro Fernando Calderón fue restaurado meticulosamente y reinaugurado con éxito en 1993 bajo la tutela de la Universidad Autónoma de Zacatecas. Ese mismo año, la UNESCO inscribió el Centro Histórico de Zacatecas como Patrimonio Mundial, consagrando al teatro como monumento cultural global. La fachada de cantera fue revitalizada, la sala de herradura volvió a la vida y el teatro recuperó su papel como el corazón de la ciudad.",
+      "narrative": "Cuando el telón volvió a levantarse en 1993, generaciones que solo habían conocido el teatro como un recuerdo silencioso llenaron de nuevo los balcones —y el mundo lo reconoció oficialmente. Coronado por la distinción de la UNESCO, el Calderón brilló de nuevo, un siglo después del incendio que debió haberlo terminado.",
+      "facts": [
+        { "label": "Año de Reapertura", "value": "1993" },
+        { "label": "Inscripción UNESCO", "value": "Centro Histórico de Zacatecas, 1993" },
+        { "label": "Institución Custodia", "value": "Universidad Autónoma de Zacatecas (UAZ)" },
+        { "label": "Enfoque de Restauración", "value": "Fachada de Cantera, Sala de Herradura y Maquinaria Escénica" }
+      ]
+    },
+    "revolution": {
+      "title": "La Toma de Zacatecas",
+      "subtitle": "Cicatrices de la Revolución Mexicana",
+      "badge": "ÉPOCA REVOLUCIONARIA",
+      "description": "El 23 de junio de 1914, la División del Norte del general Pancho Villa lanzó el legendario asalto a Zacatecas contra las fuerzas federales de Victoriano Huerta. El Teatro Calderón se convirtió en refugio de mando y puesto de campaña. La fachada exterior de cantera sufrió impactos de artillería y marcas de bala durante el intenso combate urbano.",
+      "narrative": "Entre los cañonazos que resonaban desde el Cerro de la Bufa, el teatro permaneció firme. Las tropas revolucionarias se refugiaron en sus vestíbulos, dejando marcas de bala perdurables en la fachada exterior de cantera rosa que se conservan hasta hoy.",
+      "facts": [
+        { "label": "Hecho Histórico", "value": "Batalla de Zacatecas (La Toma)" },
+        { "label": "Comandante", "value": "General Francisco \"Pancho\" Villa" },
+        { "label": "Función del Teatro", "value": "Cuartel Revolucionario y Hospital de Campaña" },
+        { "label": "Impacto", "value": "Daños en la fachada; interior preservado por los guardias revolucionarios" }
+      ]
+    },
+    "porfirian": {
+      "title": "Renacimiento Porfiriano y Gran Inauguración",
+      "subtitle": "Inauguración de la Obra Maestra Neorrenacentista",
+      "badge": "GRAN INAUGURACIÓN",
+      "description": "Diseñado por el renombrado arquitecto George E. King bajo el gobierno de Jesús Aréchiga, el reconstruido Teatro Fernando Calderón celebró su gran inauguración el 16 de mayo de 1897. Con herrería francesa importada, espejos venecianos y una sala de herradura de estilo italiano, se convirtió en la principal casa de ópera de México fuera de la capital.",
+      "narrative": "La noche del 16 de mayo de 1897 brilló con barones de la plata, diplomáticos y artistas en trajes de gala. Cuando la orquesta entonó las primeras notas de Verdi, Zacatecas reclamó su lugar como titán cultural de México.",
+      "facts": [
+        { "label": "Arquitecto Principal", "value": "George E. King (Maestro Estadounidense/Mexicano)" },
+        { "label": "Gobernador", "value": "General Jesús Aréchiga" },
+        { "label": "Ópera Inaugural", "value": "Un Ballo in Maschera de Giuseppe Verdi" },
+        { "label": "Destacado", "value": "Candelabro de bronce elaborado en París" }
+      ]
+    },
+    "fire": {
+      "title": "El Gran Incendio de 1889",
+      "subtitle": "Tragedia y Cenizas del Teatro de Madera",
+      "badge": "INCENDIO CATASTRÓFICO",
+      "description": "El 3 de octubre de 1889, durante un ensayo, un farol de gas mal colocado incendió los telones del escenario en el teatro original de madera construido en 1833. El infierno rápidamente consumió el ornamentado escenario de madera, los balcones y el techo, dejando en pie solo los muros perimetrales de cantera ennegrecidos.",
+      "narrative": "Los ciudadanos corrieron hacia la avenida Hidalgo con cubetas de las fuentes municipales, pero el interior de madera se consumió en horas. De las cenizas nació la férrea determinación de los zacatecanos de reconstruir un recinto incombustible con la ingeniería moderna del hierro.",
+      "facts": [
+        { "label": "Fecha del Incendio", "value": "3 de octubre de 1889" },
+        { "label": "Causa", "value": "Ignición de un Farol de Gas en el Telón del Escenario" },
+        { "label": "Daños", "value": "Destrucción Total de la Estructura de Madera" },
+        { "label": "Consecuencias", "value": "Movilización Pública para Reconstruir con Hierro Incombustible" }
+      ]
+    },
+    "jail": {
+      "title": "La Cárcel Real y la Primera Huella",
+      "subtitle": "De Calabozo Colonial al Primer Escenario de Madera",
+      "badge": "ORÍGENES FUNDACIONALES",
+      "description": "Antes de que existiera el gran teatro, este sitio central albergaba la \"Cárcel Real\" de Zacatecas, construida en el siglo XVIII. En 1832, el gobernador Francisco García Salinas ordenó reubicar la prisión, dedicando el privilegiado terreno a crear el primer teatro público de la ciudad.",
+      "narrative": "Donde los prisioneros languidecían tras gruesos muros de piedra colonial, el gobernador García Salinas imaginó un templo de luz, poesía y discurso cívico. En 1833, el primer telón de madera se levantó sobre los antiguos cimientos de la prisión.",
+      "facts": [
+        { "label": "Propósito Original", "value": "Cárcel Real de Zacatecas (Prisión Real)" },
+        { "label": "Gobernador Visionario", "value": "Francisco García Salinas (\"Tata Pachito\")" },
+        { "label": "Primera Construcción", "value": "Anfiteatro de Madera de 1833" },
+        { "label": "Dedicación", "value": "Renombrado en honor al dramaturgo Fernando Calderón y Beltrán" }
+      ]
+    }
+  }
+}

@@ -3,15 +3,47 @@ import { FRAME_COUNT, FRAME_SOURCES } from './data/frame-sources.js';
 import { FrameStripRenderer } from './modules/frame-strip-renderer.js';
 import { ScrollEngine } from './modules/scroll-engine.js';
 import { UIController } from './modules/ui-controller.js';
+import { LanguageToggle } from './modules/language-toggle.js';
+import { initI18n, t, getCurrentLang, setLanguage, onLanguageChange, applyStaticTranslations } from './i18n/index.js';
 
 let heroRenderer = null;
 let uiController = null;
 let scrollEngine = null;
-let orientationChangeHandler = null;
-let resizeHandler = null;
-let landscapeLockAttempted = false;
+let languageToggle = null;
+let unsubscribeLanguage = null;
+
+/**
+ * Keep the document title + meta tags in sync with the active language.
+ * (Crawlers don't execute JS, so they will always index the English defaults —
+ * a fundamental limitation of client-side i18n on a single URL.)
+ */
+const applyDocumentMeta = () => {
+  document.title = t('meta.title');
+  document.querySelector('meta[name="description"]')?.setAttribute('content', t('meta.description'));
+  document.querySelector('meta[property="og:title"]')?.setAttribute('content', t('meta.ogTitle'));
+  document.querySelector('meta[property="og:description"]')?.setAttribute('content', t('meta.ogDescription'));
+  document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', t('meta.twitterTitle'));
+  document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', t('meta.twitterDescription'));
+};
+
+const handleLanguageChange = () => {
+  applyStaticTranslations();
+  applyDocumentMeta();
+  uiController?.refreshLanguage();
+  languageToggle?.refresh();
+};
 
 const cleanupApp = () => {
+  if (unsubscribeLanguage) {
+    unsubscribeLanguage();
+    unsubscribeLanguage = null;
+  }
+
+  if (languageToggle) {
+    languageToggle.destroy();
+    languageToggle = null;
+  }
+
   if (uiController) {
     uiController.destroy();
     uiController = null;
@@ -26,35 +58,18 @@ const cleanupApp = () => {
     heroRenderer.destroy();
     heroRenderer = null;
   }
-
-  if (orientationChangeHandler) {
-    window.removeEventListener('orientationchange', orientationChangeHandler);
-  }
-
-  if (resizeHandler) {
-    window.removeEventListener('resize', resizeHandler);
-  }
 };
 
-const tryLockLandscape = () => {
-  if (landscapeLockAttempted) return;
-  landscapeLockAttempted = true;
-
-  if (window.screen?.orientation?.lock) {
-    window.screen.orientation.lock('landscape').catch(() => {
-      // Ignore policy restrictions and fall back gracefully.
-    });
-  }
-};
-
-document.addEventListener('DOMContentLoaded', async () => {
-  console.log('🏛️ Initializing Chronos: Teatro Calderón Scrollytelling Engine...');
-
+document.addEventListener('DOMContentLoaded', () => {
   const heroContainer = document.querySelector('#hero-canvas-wrapper');
   if (!heroContainer) {
     console.error('Hero container #hero-canvas-wrapper not found!');
     return;
   }
+
+  // Resolve the active language before anything renders. Prefers the value the
+  // inline FOUC script already resolved (window.__chronosLang).
+  initI18n();
 
   heroRenderer = new FrameStripRenderer(heroContainer, {
     frameSources: FRAME_SOURCES,
@@ -70,12 +85,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderer: heroRenderer,
     onSectionChange: (index, era) => {
       uiController?.updateActiveSectionUI(index, era);
-    },
-    onYearChange: (interpolatedYear, activeEra) => {
-      uiController?.updateYearTicker(interpolatedYear, activeEra);
-    },
-    onAutoPlayChange: (isActive) => {
-      uiController?.updateAutoPlayButton();
     }
   });
 
@@ -86,29 +95,32 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   uiController.updateActiveSectionUI(0, ERAS_DATA[0]);
 
+  // Language-change orchestration: subscribe once, re-apply everything.
+  unsubscribeLanguage = onLanguageChange(handleLanguageChange);
+  // Idempotent re-apply — covers the case where the inline FOUC script was
+  // stripped (e.g. a build that inlined it away) so the UI still matches.
+  applyStaticTranslations();
+  applyDocumentMeta();
+
+  languageToggle = new LanguageToggle({
+    container: document.querySelector('#language-toggle')
+  });
+
   // Debug/introspection hook (used by automated E2E checks; harmless in prod).
-  window.__chronosDebug = { scrollEngine, heroRenderer, uiController };
-
-  const handleOrientation = () => {
-    heroRenderer?.resize();
-    if (window.ScrollTrigger) {
-      window.ScrollTrigger.refresh();
-    }
+  window.__chronosDebug = {
+    scrollEngine,
+    heroRenderer,
+    uiController,
+    i18n: { getCurrentLang, setLanguage, t }
   };
 
-  orientationChangeHandler = () => {
-    window.setTimeout(handleOrientation, 250);
-  };
-  resizeHandler = handleOrientation;
+  // Defer the frame-strip preload until the user shows intent to scroll, so
+  // first paint doesn't pull ~4MB of frames on a mobile connection.
+  const enableHeroPreload = () => heroRenderer?.enablePreload();
+  ['wheel', 'touchstart', 'scroll'].forEach((type) => {
+    window.addEventListener(type, enableHeroPreload, { once: true, passive: true });
+  });
 
-  window.addEventListener('orientationchange', orientationChangeHandler);
-  window.addEventListener('resize', resizeHandler);
   window.addEventListener('beforeunload', cleanupApp);
   window.addEventListener('pagehide', cleanupApp);
-
-  window.addEventListener('touchstart', tryLockLandscape, { once: true });
-  window.addEventListener('click', tryLockLandscape, { once: true });
-
-  console.log('✅ Chronos Scrollytelling Engine operational!');
 });
-

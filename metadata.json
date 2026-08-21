@@ -1,6 +1,0 @@
-{
-  "name": "Chronos: Teatro Calderón",
-  "description": "An interactive scrollytelling web application exploring the 5 historical eras of Teatro Calderón in Zacatecas, Mexico through canvas transitions, GSAP animation, and Lenis smooth scrolling.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

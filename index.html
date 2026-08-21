@@ -3,8 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Teatro Calderón — Temporal Morph Visualizer</title>
-    
+    <title>Teatro Calderón — Five Eras of History in Zacatecas</title>
+    <meta name="description" content="An interactive scrollytelling journey through five historical eras of Teatro Fernando Calderón in Zacatecas, Mexico — from the royal jail of the 1830s to the 1993 UNESCO World Heritage restoration." />
+    <meta name="theme-color" content="#050505" />
+    <meta name="robots" content="index, follow" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='16' fill='%23050505'/><text x='50' y='70' font-size='58' text-anchor='middle' fill='%23f27d26' font-family='Georgia,serif'>T</text></svg>" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Teatro Calderón" />
+    <meta property="og:title" content="Teatro Calderón — Five Eras of History in Zacatecas" />
+    <meta property="og:description" content="Scroll through 200 years of Teatro Fernando Calderón: royal jail, the great fire of 1889, Porfirian rebirth, the Revolution, and UNESCO World Heritage." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Teatro Calderón — Five Eras of History in Zacatecas" />
+    <meta name="twitter:description" content="An interactive scrollytelling journey through five eras of Teatro Fernando Calderón in Zacatecas, Mexico." />
+    <!-- Note: canonical + og:image need the final Cloudflare Pages domain; add once deployed. -->
+    <!-- hreflang omitted: single-URL static site, language switched client-side.
+         If /en and /es pages are ever added, add <link rel="alternate" hreflang> here. -->
+
     <!-- Google Fonts: Cinzel, Plus Jakarta Sans, JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -25,36 +39,36 @@
       <div id="scroll-progress-bar" class="h-full bg-gradient-to-r from-[#ea580c] via-[#f27d26] to-[#ffaa66] w-0 transition-all duration-100 ease-out shadow-[0_0_12px_#f27d26]"></div>
     </div>
 
-    <!-- Header Navigation Bar (Above Image Canvas) -->
-    <header class="sticky top-0 left-0 right-0 z-40 bg-[#08080a] border-b border-white/10 px-4 md:px-8 py-2.5 flex items-center justify-between gap-4 shadow-2xl min-h-[56px]">
-      
-      <!-- Active Era Header Display (Shows only the active year and era) -->
-        <div class="flex items-center gap-3">
-        <div id="active-era-header" class="flex items-center gap-2.5 bg-white/[0.04] border border-white/10 px-4 py-1.5 rounded-full text-xs font-mono shadow-inner">
-          <span id="header-active-year" class="font-bold text-[#f27d26] text-sm tracking-wide">2026 PRESENT DAY</span>
-          <span class="text-white/25">•</span>
-          <span id="header-active-title" class="text-white/90 font-sans tracking-wider uppercase text-[11px]">UNESCO World Heritage Jewel</span>
-        </div>
+    <!-- Floating Era Overlay (current year + title, opens the detail modal) -->
+    <button id="era-overlay-btn" type="button" aria-haspopup="dialog"
+            class="fixed top-6 left-6 md:top-10 md:left-10 z-40 text-left group cursor-pointer select-none">
+      <div id="era-overlay-year" class="font-mono text-4xl md:text-6xl font-bold text-[#f27d26] leading-none tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+        1993
       </div>
-
-    </header>
-
-    <!-- Side Vertical Timeline Navigation Dots -->
-    <aside class="fixed right-6 md:right-8 top-1/2 -translate-y-1/2 z-40 flex flex-col items-center">
-      <div class="w-px h-full min-h-[160px] bg-white/15 absolute -z-10"></div>
-      <div id="timeline-nav-dots" class="flex flex-col items-center gap-5">
-        <!-- Rendered dynamically via UIController -->
+      <div class="w-10 h-px bg-[#f27d26]/60 my-2.5 group-hover:w-16 transition-all duration-500"></div>
+      <div id="era-overlay-title" class="font-serif text-white/90 text-sm md:text-base uppercase tracking-[0.12em] md:tracking-[0.18em] leading-snug max-w-[calc(100vw-3rem)] lg:max-w-[calc(100vw-16rem)] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+        UNESCO World Heritage
       </div>
-    </aside>
+      <div class="mt-2 text-[10px] font-mono uppercase tracking-widest text-white/40 group-hover:text-[#f27d26] transition-colors duration-300">
+        <span data-i18n="ui.viewChronicle">View chronicle</span> &rarr;
+      </div>
+    </button>
+
+    <!-- Right-side Era Rail: year navigation, full viewport height (2026 top → 1832 bottom); desktop only -->
+    <div id="side-rail" class="fixed right-5 md:right-8 top-0 bottom-0 z-40 pointer-events-none">
+      <nav id="era-year-nav" aria-label="Era timeline" data-i18n-aria-label="ui.eraTimeline"
+           class="hidden lg:flex flex-col items-end justify-between h-full py-6 md:py-8 pointer-events-auto">
+      </nav>
+    </div>
 
     <!-- Main Pin Container for GSAP ScrollTrigger Scrollytelling -->
     <main id="pin-container" class="relative flex-1 w-full">
 
-      <!-- Pinned Center HTML5 2D Canvas Viewport for Facade Crossfading (Max Width & Height) -->
-      <div id="hero-canvas-wrapper" class="w-full h-[calc(100vh-56px)] fixed top-[56px] left-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none bg-black">
+      <!-- Full-Viewport Hero Viewport for Facade Crossfading -->
+      <div id="hero-canvas-wrapper" class="w-full h-screen fixed top-0 left-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none bg-black">
 
         <!-- Animated Scroll Arrow pointing down (Disappears on scroll) -->
-        <button id="scroll-arrow-btn" class="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 pointer-events-auto cursor-pointer flex items-center justify-center w-11 h-11 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white/80 hover:border-[#f27d26] hover:text-[#f27d26] hover:scale-110 transition-all duration-300 shadow-2xl animate-bounce" title="Scroll down">
+        <button id="scroll-arrow-btn" class="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 pointer-events-auto cursor-pointer flex items-center justify-center w-11 h-11 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white/80 hover:border-[#f27d26] hover:text-[#f27d26] hover:scale-110 transition-all duration-300 shadow-2xl animate-bounce" title="Scroll down" data-i18n-title="ui.scrollDown">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
           </svg>
@@ -73,9 +87,12 @@
     </main>
 
     <!-- Historical Deep Dive Detail Modal -->
-    <div id="detail-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-2xl hidden items-center justify-center p-4 md:p-8 overflow-y-auto">
+    <!-- data-lenis-prevent: Lenis must ignore events over the modal (it would
+         otherwise preventDefault wheel AND touch, blocking the modal's own
+         scroll). overscroll-contain stops scroll chaining to the page behind. -->
+    <div id="detail-modal" data-lenis-prevent class="fixed inset-0 z-50 bg-black/85 backdrop-blur-2xl hidden items-center justify-center p-4 md:p-8 overflow-y-auto overscroll-contain">
       <div class="bg-zinc-950 border border-white/10 max-w-2xl w-full rounded-3xl p-6 md:p-8 relative shadow-2xl my-auto animate-fadeIn">
-        <button id="modal-close-btn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 border border-white/10 text-white/60 hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="Close Modal (Esc)">
+        <button id="modal-close-btn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 border border-white/10 text-white/60 hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="Close Modal (Esc)" data-i18n-title="ui.closeModal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
 
@@ -83,33 +100,101 @@
       </div>
     </div>
 
-    <!-- Force Horizontal / Landscape View Overlay for Mobile and Tablet -->
-    <div id="orientation-overlay" class="fixed inset-0 z-[100] bg-[#050505]/98 backdrop-blur-2xl hidden flex-col items-center justify-center p-6 text-center select-none">
-      <div class="relative mb-6">
-        <!-- Glowing Ring Container -->
-        <div class="w-24 h-24 rounded-full bg-[#f27d26]/10 border border-[#f27d26]/30 flex items-center justify-center shadow-[0_0_30px_rgba(242,125,38,0.2)]">
-          <!-- Device Rotating Icon -->
-          <svg class="w-12 h-12 text-[#f27d26] animate-rotateDevice" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <rect x="5" y="3" width="14" height="18" rx="2" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M12 18h.01" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-        </div>
-        <div class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-[#f27d26] text-black font-bold text-sm flex items-center justify-center shadow-lg border-2 border-black">
-          🔄
+    <!-- Language Toggle (fixed bottom bar). Mobile: bottom-center, visibility
+         swaps with the scroll arrow via UIController.setScrollArrowVisible
+         (hidden only at the very top of the story). Desktop (lg+): bottom-left
+         corner, always visible — the lg:opacity-100 / lg:pointer-events-auto
+         overrides win over the JS-toggled opacity-0. Button labels are
+         language names in their own language, conventionally never translated. -->
+    <footer id="language-toggle" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 transition-opacity duration-300 lg:left-6 lg:bottom-6 lg:translate-x-0 lg:opacity-100 lg:pointer-events-auto">
+      <nav aria-label="Language" data-i18n-aria-label="ui.footer.languageLabel"
+           class="flex items-center gap-3 font-mono text-[10px] uppercase tracking-widest bg-black/50 backdrop-blur-md border border-white/10 rounded-full px-4 py-2">
+        <button type="button" data-lang="en" class="text-white/40 hover:text-white/70 transition-colors cursor-pointer">English</button>
+        <span class="text-white/30" aria-hidden="true">|</span>
+        <button type="button" data-lang="es" class="text-white/40 hover:text-white/70 transition-colors cursor-pointer">Español</button>
+      </nav>
+    </footer>
+
+    <noscript>
+      <div class="fixed inset-0 z-[200] bg-[#050505] flex items-center justify-center p-6 text-center">
+        <div class="max-w-sm space-y-6">
+          <div>
+            <h1 class="font-serif text-2xl text-white mb-2">Teatro Calderón</h1>
+            <p class="text-white/70 text-sm font-sans leading-relaxed">
+              This experience needs JavaScript — it scrolls through two centuries of the theater's history, frame by frame.
+            </p>
+          </div>
+          <div class="border-t border-white/10 pt-6">
+            <h1 class="font-serif text-2xl text-white mb-2">Teatro Calderón</h1>
+            <p class="text-white/70 text-sm font-sans leading-relaxed">
+              Esta experiencia necesita JavaScript: recorre dos siglos de la historia del teatro, fotograma a fotograma.
+            </p>
+          </div>
         </div>
       </div>
+    </noscript>
 
-      <h2 class="text-2xl font-serif font-bold tracking-wide text-white mb-2">Rotate Your Device</h2>
-      <p class="text-white/70 max-w-xs text-xs md:text-sm font-sans leading-relaxed mb-6">
-        This temporal architectural experience requires a <span class="text-[#f27d26] font-semibold">horizontal (landscape)</span> view for optimal crossfading and layout fit.
-      </p>
+    <!-- Inline FOUC script: resolve the language before first paint so the
+         static text and <html lang> never flash in the wrong language. Runs
+         synchronously during parse (inline scripts block rendering), after the
+         <head> and body are parsed — a head script could not reach body text,
+         and one placed before <title> would have its document.title overwritten
+         by the parser. The module re-applies everything from the locale JSON on
+         load, so any drift here self-corrects within ~100ms. Keep the inline
+         dictionary in sync with src/i18n/locales/en.json. -->
+    <script>
+      (function () {
+        var STORAGE_KEY = 'preferred_language';
+        var lang = 'en';
+        try {
+          var saved = localStorage.getItem(STORAGE_KEY);
+          if (saved === 'es' || saved === 'en') lang = saved;
+        } catch (e) {}
+        if (lang === 'en') {
+          var langs = navigator.languages || [navigator.language];
+          for (var i = 0; i < langs.length; i++) {
+            var l = String(langs[i]).toLowerCase();
+            if (l.indexOf('es') === 0) { lang = 'es'; break; }
+            if (l.indexOf('en') === 0) break;
+          }
+        }
+        document.documentElement.lang = lang;
+        window.__chronosLang = lang;
 
-      <div class="flex items-center gap-2 px-4 py-2 rounded-full bg-white/5 border border-white/10 text-white/60 text-[10px] font-mono tracking-widest uppercase">
-        <span class="w-2 h-2 rounded-full bg-[#f27d26] animate-ping"></span>
-        Please turn phone 90°
-      </div>
-    </div>
-
+        var dict = {
+          en: {
+            'meta.title': 'Teatro Calderón — Five Eras of History in Zacatecas',
+            'ui.viewChronicle': 'View chronicle',
+            'ui.scrollDown': 'Scroll down',
+            'ui.closeModal': 'Close Modal (Esc)',
+            'ui.eraTimeline': 'Era timeline',
+            'ui.footer.languageLabel': 'Language'
+          },
+          es: {
+            'meta.title': 'Teatro Calderón — Cinco Eras de Historia en Zacatecas',
+            'ui.viewChronicle': 'Ver la crónica',
+            'ui.scrollDown': 'Desplázate hacia abajo',
+            'ui.closeModal': 'Cerrar modal (Esc)',
+            'ui.eraTimeline': 'Línea de tiempo de las eras',
+            'ui.footer.languageLabel': 'Idioma'
+          }
+        };
+        var strings = dict[lang];
+        document.title = strings['meta.title'];
+        document.querySelectorAll('[data-i18n]').forEach(function (el) {
+          var key = el.getAttribute('data-i18n');
+          if (strings[key]) el.textContent = strings[key];
+        });
+        document.querySelectorAll('[data-i18n-title]').forEach(function (el) {
+          var key = el.getAttribute('data-i18n-title');
+          if (strings[key]) el.setAttribute('title', strings[key]);
+        });
+        document.querySelectorAll('[data-i18n-aria-label]').forEach(function (el) {
+          var key = el.getAttribute('data-i18n-aria-label');
+          if (strings[key]) el.setAttribute('aria-label', strings[key]);
+        });
+      })();
+    </script>
 
     <!-- Main JavaScript Modules Entry Point -->
     <script type="module" src="/src/main.js"></script>

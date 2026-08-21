@@ -14,8 +14,7 @@
  * old 5-image crossfade produced. Set `reverse: false` to scrunch forward.
  *
  * Exposes the same surface the ScrollEngine expects:
- *   - updateScrollState(globalProgress, activeIndex, progressInEra)
- *   - resize()
+ *   - updateScrollState(globalProgress)
  *   - destroy()
  */
 
@@ -56,6 +55,9 @@ export class FrameStripRenderer {
     this.backIndex = -1;
     this.currentLo = -1;
     this.preloading = new Set();
+    // Preload stays off until the user's first scroll/touch (main.js wires
+    // enablePreload) so page load doesn't pull the whole preload window.
+    this.preloadingEnabled = false;
 
     if (!this.container) return;
     if (this.count < 1) {
@@ -96,9 +98,7 @@ export class FrameStripRenderer {
    * Map global scroll progress (0…1) to an exact frame strip position and
    * crossfade the two layers between `floor(pos)` and `floor(pos)+1`.
    *
-   * @param {number} globalProgress    0…1 across the whole pinned story
-   * @param {number} activeIndex       era index (kept for API compatibility)
-   * @param {number} progressInEra     0…1 within the era (kept for compat)
+   * @param {number} globalProgress    0…1 across the whole story
    */
   updateScrollState(globalProgress) {
     if (!this.container || this.count < 1) return;
@@ -116,11 +116,21 @@ export class FrameStripRenderer {
       this.currentLo = lo;
       this.setSource(this.front, lo, 'frontIndex');
       this.setSource(this.back, hi, 'backIndex');
-      this.preloadAround(lo);
+      if (this.preloadingEnabled) this.preloadAround(lo);
     }
 
     this.front.style.opacity = String(1 - frac);
     this.back.style.opacity = String(frac);
+  }
+
+  /**
+   * Start warming the cache around the playhead. Called once, from main.js,
+   * on the user's first scroll/touch.
+   */
+  enablePreload() {
+    if (this.preloadingEnabled || !this.container || this.count < 1) return;
+    this.preloadingEnabled = true;
+    this.preloadAround(this.currentLo);
   }
 
   setSource(img, index, key) {
@@ -131,7 +141,6 @@ export class FrameStripRenderer {
     // Setting the same value is a no-op in browsers, but the guard above
     // keeps the bookkeeping explicit while scrubbing back and forth.
     img.src = src;
-    img.dataset.src = src;
   }
 
   /**
@@ -152,10 +161,6 @@ export class FrameStripRenderer {
       img.addEventListener('error', done, { once: true });
       img.src = this.sources[i];
     }
-  }
-
-  resize() {
-    // No-op: layers are fully responsive via CSS (object-fit: contain).
   }
 
   destroy() {

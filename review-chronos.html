@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<title>Chronos Code Review</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* warm near-black — the theater's quarry-stone dark, not a dead #111 */
+    --bg: #0d0a07;
+    --bg-raise: #181209;
+    --bg-sunken: #0a0806;
+    --ink: #f3e9da;
+    --muted: #a99d8c;
+    --faint: #7d7465;
+    --line: rgba(243, 233, 218, 0.10);
+    --line-strong: rgba(243, 233, 218, 0.18);
+    --accent: #f27d26;
+    --accent-soft: #ffaa66;
+    --accent-deep: #c05d14;
+    --good: #9dbf9a;
+    --warn: #e2b15a;
+    --bad: #e07a5f;
+    --chip-bg: rgba(255, 255, 255, 0.045);
+  }
+  /* system dark */
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0d0a07;
+      --bg-raise: #16110b;
+      --bg-sunken: #0a0806;
+      --ink: #f0e9da;
+      --muted: #a99d8c;
+      --faint: #7d7465;
+      --line: rgba(243, 233, 218, 0.10);
+      --line-strong: rgba(243, 233, 218, 0.18);
+      --accent: #f27d26;
+      --accent-soft: #ffaa66;
+      --accent-deep: #c95e14;
+      --good: #9dbf9a;
+      --warn: #e2b15a;
+      --bad: #e07a5d;
+      --chip-bg: rgba(255, 255, 255, 0.045);
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0d0a07;
+    --bg-raise: #16110b;
+    --bg-sunken: #0a0806;
+    --ink: #f0e9da;
+    --muted: #a99d8c;
+    --faint: #7d7465;
+    --line: rgba(243, 233, 218, 0.10);
+    --line-strong: rgba(243, 233, 218, 0.18);
+    --accent: #f27d26;
+    --accent-soft: #ffaa66;
+    --accent-deep: #c95e14;
+    --good: #9dbf9a;
+    --warn: #e2b15a;
+    --bad: #e07a5d;
+    --chip-bg: rgba(255, 255, 255, 0.045);
+  }
+  /* light — warm paper, ink is brown-black, accent deepens for contrast */
+  :root, :root[data-theme="light"] {
+    --bg: #f4eee1;
+    --bg-raise: #fbf6ea;
+    --bg-sunken: #ece4d2;
+    --ink: #241d12;
+    --muted: #6f6452;
+    --faint: #8d8270;
+    --line: rgba(36, 29, 18, 0.12);
+    --line-strong: rgba(36, 29, 18, 0.22);
+    --accent: #b8550f;
+    --accent-soft: #d97a1f;
+    --accent-deep: #9c4408;
+    --good: #3f6b41;
+    --warn: #9c7014;
+    --bad: #b3452b;
+    --chip-bg: rgba(36, 29, 18, 0.055);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    font-size: 15.5px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 48px 28px 96px; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+  a:hover { color: var(--accent-soft); border-color: var(--accent); }
+  code, .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+  code {
+    font-size: 0.85em; background: var(--chip-bg);
+    border: 1px solid var(--line); border-radius: 5px;
+    padding: 0.1em 0.38em; color: var(--ink);
+  }
+  pre.code {
+    background: var(--bg-sunken); border: 1px solid var(--line); border-radius: 10px;
+    padding: 18px 20px; overflow-x: auto; font-size: 13px; line-height: 1.55;
+  }
+  h1, h2, h3 { font-family: "Cinzel", "Times New Roman", serif; text-wrap: balance; }
+  h1 { font-size: clamp(30px, 5vw, 46px); font-weight: 700; letter-spacing: 0.01em; margin: 0 0 6px; }
+  h2 { font-size: 22px; font-weight: 700; margin: 0 0 6px; letter-spacing: 0.01em; }
+  h3 { font-size: 16.5px; font-weight: 600; margin: 26px 0 6px; letter-spacing: 0.015em; }
+  p { margin: 0 0 14px; max-width: 68ch; }
+  .eyebrow {
+    font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.22em; color: var(--accent);
+    margin: 0 0 10px;
+  }
+  hr.rule { border: 0; border-top: 1px solid var(--line); margin: 44px 0; }
+  .section-head { margin: 0 0 18px; }
+
+  /* masthead */
+  .masthead { padding-bottom: 36px; }
+  .masthead p.lede { font-size: 17px; color: var(--muted); max-width: 60ch; margin-top: 10px; }
+  .masthead .meta { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--faint); letter-spacing: 0.06em; }
+  .masthead .meta b { color: var(--muted); font-weight: 500; }
+
+  /* score tiles */
+  .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 30px 0 6px; }
+  .score {
+    background: var(--bg-raise); border: 1px solid var(--line); border-radius: 12px;
+    padding: 14px 16px 13px;
+  }
+  .score .n { font-family: "Cinzel", serif; font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .score .l { font-family: "JetBrains Mono", monospace; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted); margin-top: 8px; }
+  .score.good .n { color: var(--good); }
+  .score.mid .n { color: var(--accent); }
+  .score.low .n { color: var(--bad); }
+  .score .sub { font-size: 11.5px; color: var(--faint); margin-top: 3px; }
+
+  /* ranked problem table */
+  .tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-raise); }
+  table { border-collapse: collapse; width: 100%; min-width: 620px; font-size: 14px; }
+  th, td { text-align: left; padding: 11px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  th { font-family: "JetBrains Mono", monospace; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.14em; color: var(--faint); background: var(--bg-sunken); }
+  td .tag { display: inline-block; margin-bottom: 5px; }
+  td p { margin: 0; max-width: 62ch; }
+
+  .sev { display: inline-flex; align-items: center; gap: 7px; font-family: "JetBrains Mono", monospace; font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
+  .sev::before { content: ""; width: 8px; height: 8px; border-radius: 50%; }
+  .sev.critical::before { background: var(--bad); box-shadow: 0 0 8px color-mix(in srgb, var(--bad) 60%, transparent); }
+  .sev.high::before { background: var(--warn); }
+  .sev.med::before { background: var(--accent); }
+  .sev.low::before { background: var(--faint); }
+
+  /* now/soon/later columns */
+  .phases { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .phase { background: var(--bg-raise); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+  .phase h3 { margin-top: 0; }
+  .phase .stamp { font-family: "JetBrains Mono", monospace; font-size: 10.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; }
+  .phase.now .stamp { color: var(--bad); }
+  .phase.soon .stamp { color: var(--warn); }
+  .phase.later .stamp { color: var(--faint); }
+  .phase ul { margin: 12px 0 0; padding-left: 18px; }
+  .phase li { margin-bottom: 9px; }
+  .phase li > ul { margin-top: 5px; padding-left: 16px; color: var(--muted); }
+  .phase li::marker { color: var(--accent); }
+
+  .panel { background: var(--bg-raise); border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; margin: 0 0 14px; }
+  .panel h3 { margin-top: 0; }
+  .panel ul { margin: 6px 0 0; padding-left: 20px; }
+  .panel li { margin-bottom: 8px; max-width: 74ch; }
+  .panel li::marker { color: var(--accent); }
+  .qnum { font-family: "JetBrains Mono", monospace; font-weight: 600; color: var(--accent); }
+
+  .good-list li::marker { color: var(--good); }
+  .vibe-list li::marker { color: var(--warn); }
+  .bad-list li::marker { color: var(--bad); }
+
+  .diagram { font-size: 12.5px; line-height: 1.5; }
+  .foot { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--faint); font-size: 12.5px; font-family: "JetBrains Mono", monospace; letter-spacing: 0.04em; }
+
+  @media (max-width: 640px) {
+    .wrap { padding: 22px 16px 70px; }
+    .scores { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <p class="eyebrow">Senior review &nbsp;·&nbsp; cleanup log &nbsp;·&nbsp; 2026-08-21</p>
+    <h1>Chronos Code Review</h1>
+    <p class="lede">A working-tree cleanup and senior review of the <b>Chronos: Teatro Calderón</b> scrollytelling site — a Vite + vanilla JS + Tailwind v4 + GSAP + Lenis static page that scrubs a 122-frame strip against scroll position to tell five eras of the theater in Zacatecas.</p>
+    <p class="meta">Repo: <b>Chronos-Teatro_Calderon</b> &nbsp;·&nbsp; branch <b>main</b> &nbsp;·&nbsp; build time <b>~0.6&nbsp;s</b> &nbsp;·&nbsp; JS bundle <b>60&nbsp;kB gzip</b> &nbsp;·&nbsp; committed assets <b>≈21&nbsp;MB</b></p>
+
+    <div class="scores">
+      <div class="score mid"><div class="n">8.0</div><div class="l">Architecture</div></div>
+      <div class="score mid"><div class="n">7.5</div><div class="l">Code quality</div></div>
+      <div class="score mid"><div class="n">7.0</div><div class="l">Maintainability</div></div>
+      <div class="score mid"><div class="n">7.0</div><div class="l">Performance</div></div>
+      <div class="score low"><div class="n">4.0</div><div class="l">Accessibility</div></div>
+      <div class="score mid"><div class="n">7.0</div><div class="l">Dev experience</div></div>
+      <div class="score good"><div class="n">7.5</div><div class="l">Overall</div></div>
+    </div>
+    <p class="meta" style="margin-top:12px">Explanation of every score is in <a href="#verdict">Verdict</a>.</p>
+  </header>
+
+  <hr />
+
+  <!-- ARCHITECTURE -->
+  <section>
+    <div class="section-head">
+      <p class="eyebrow">The stack, in one diagram</p>
+      <h2>How the machine runs</h2>
+    </div>
+    <pre class="code diagram">build time (manual)                          browser
+┌────────────────────────────┐          ┌────────────────────────────────────────┐
+│ combined.mp4  (not in git) │          │ index.html (static shell + Tailwind)   │
+│   └─ ffmpeg (extract-frames)│         │   └─ /src/main.js  (composition root)  │
+│      └─ 122 frames/*.jpg    │          │       ├─ ScrollEngine  (Lenis + GSAP   │
+│      └─ frame-sources.js ───┼────────►│       │   ScrollTrigger scrub 0…1)     │
+│      └─ frame-manifest.json │          │       │   ├─ drives FrameStripRenderer │
+│                            │          │       │   ├─ drives progress bar       │
+│ src/data/eras.js (5 eras)  │          │       │   └─ emits onSectionChange     │
+│ .claude/ (agents + skill)  │          │       ├─ FrameStripRenderer (2-layer    │
+└────────────────────────────┘          │       │   img crossfade, ±12/24 preload)│
+                                        │       └─ UIController (year rail, modal,│
+                                        │           overlay, orientation lock)   │
+                                        │  navigation:  click year → lenis      │
+                                        │  scrollTo(progress→offset geometry)   │
+                                        └────────────────────────────────────────┘</pre>
+    <p>One linear scroll pipeline: <code>ScrollTrigger scrub</code> yields <code>progress 0…1</code> → mapped to an exact frame index in the reverse-walked strip → two <code>&lt;img&gt;</code> layers crossfade. Story sections are five empty <code>220vh</code> spacers; the hero visual is the story. No backend, no database, no framework — static output, deployable anywhere.</p>
+  </section>
+
+  <hr class="hr" />
+
+  <!-- CLEANUP -->
+  <section>
+    <div class="section-head">
+      <p class="eyebrow">Phase 1 — what was removed</p>
+      <h2>Cleanup log</h2>
+    </div>
+
+    <div class="panel">
+      <h3>Dependencies &amp; scripts</h3>
+      <ul>
+        <li><b>Removed</b> <code>autoprefixer</code> — Tailwind v4 prefixes via Lightning CSS; nothing referenced it.</li>
+        <li><b>Removed</b> <code>typescript</code> + <code>@types/node</code> — existed only for <code>vite.config.ts</code>; nothing ever type-checked.</li>
+        <li><b>Removed</b> <code>clean</code> script (<code>rm -rf dist server.js</code>) — referenced a server that never existed; <code>rm</code> isn’t cross-platform.</li>
+        <li><b>Removed</b> <code>lint</code> script — a placeholder that printed “no TS linting needed”.</li>
+        <li><b>Audit clean</b> — 1 high advisory (nanoid, transitive via vite→postcss) resolved; <code>npm audit</code> now reports 0.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>Configuration</h3>
+      <ul>
+        <li><b><code>vite.config.ts</code> → <code>vite.config.js</code></b> (5 lines): dropped the unused <code>@</code> alias, the unused <code>DISABLE_HMR</code> server block, and the <code>__dirname</code> dance.</li>
+        <li><b>Deleted <code>tsconfig.json</code></b> — carried <code>"jsx": "react-jsx"</code>, <code>"experimentalDecorators"</code>, <code>"useDefineForClassFields"</code> straight from a React template. Nothing in the project uses JSX, decorators, or paths.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>Dead CSS &amp; dead JS</h3>
+      <ul>
+        <li><b>52 lines of CSS</b>: <code>.glass-story-card</code> (no cards exist), <code>.gold-text-gradient</code>, <code>.shadow-glow</code>, <code>#blueprint-toggle-btn</code>/<code>cadPulse</code> (element gone), unused <code>:root</code> vars (<code>--cyan-cad</code>, <code>--card-bg</code>, <code>--orange-*</code>) and unused <code>@theme</code> color tokens.</li>
+        <li><b>Dead animation</b> in <code>scroll-engine.js</code> — a GSAP <code>fromTo</code> reveal targeting <code>.glass-story-card</code>, which no section contains.</li>
+        <li><b>Dead resize/orientation wiring</b> in <code>main.js</code> — <code>window.ScrollTrigger</code> is never defined (module-scoped), so the “refresh” was a silent no-op; <code>renderer.resize()</code> was also a no-op. Whole handler removed.</li>
+        <li><b>Unused era fields</b> — <code>id</code>, <code>year</code>, <code>accentColor</code>, <code>secondaryColor</code>, <code>particleType</code> removed from all 5 eras (leftovers from the deleted canvas/particle system).</li>
+        <li><b>Deduped</b> the duplicated scroll-arrow visibility logic in <code>ui-controller.js</code> into one helper.</li>
+        <li>Removed init console banners, an unused <code>dataset.src</code> write, and an <code>async</code> that never awaited.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>Docs &amp; stray files</h3>
+      <ul>
+        <li><b>Fixed stale headers</b> — <code>frame-sources.js</code> and the generator claimed extraction “runs automatically via predev/prebuild hooks”; those hooks were already deleted. README + CLAUDE.md corrected too.</li>
+        <li><b>Moved</b> <code>animator</code>/<code>auditor</code> agents and the <code>codequality-performance</code> skill into <code>.claude/</code> (Claude Code’s actual discovery path).</li>
+        <li><b>Deleted</b> <code>spatial.agent.md</code> (describes a different project — Maya Archaeoastronomy / React Three Fiber) and <code>metadata.json</code> (claimed “canvas transitions” + a Gemini API that doesn’t exist).</li>
+      </ul>
+    </div>
+    <p>Build verified after every pass: <code>npm run build</code> green, extraction skip-path green, <code>npm audit</code> clean. 19 files changed, −676 lines net. Functionality untouched — visuals, pacing, GSAP/Lenis behavior, and the geometry math in <code>scrollToSection</code> are exactly as they were.</p>
+  </section>
+
+  <hr />
+
+  <!-- PROBLEMS -->
+  <section>
+    <div class="section-head">
+      <p class="eyebrow">Ranked findings</p>
+      <h2>Problems</h2>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr><th style="width:110px">Severity</th><th>Finding</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><span class="sev crit">Critical</span></td>
+            <td><p><b>None.</b> The site builds, runs, and cleans up after itself. No data-loss, no crash, no blocking defect found.</p></td>
+          </tr>
+          <tr>
+            <td><span class="sev high">High</span></td>
+            <td>
+              <p><b>SEO: the page is effectively invisible.</b> No meta description, Open Graph, Twitter card, canonical, favicon, robots.txt, or sitemap. The <code>&lt;title&gt;</code> — “Temporal Morph Visualizer” — describes a widget, not a UNESCO heritage theater people actually search for. For a landmark like Teatro Calderón this is a findable-topic miss, and it’s ~15 minutes of work.</p>
+              <p><b>Payload: 18.5&nbsp;MB of frames, 3.8&nbsp;MB preloaded on load.</b> The renderer fires <code>preloadAround(0)</code> the moment the page paints — frames 0–24 download before the user scrolls once. On 4G that’s a wall before the “wow”. The frames are 1242×936 JPEG q5 (~150&nbsp;kB each); the strip could plausibly drop to ~7&nbsp;MB at WIDTH=1000/webp.</p>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="sev med">Medium</span></td>
+            <td>
+              <p><b>Modal is not a dialog.</b> <code>#detail-modal</code> has no <code>role="dialog"</code>/<code>aria-modal</code>/<code>aria-labelledby</code>, no focus trap, and focus is never returned to the opening button. Esc works; Tab wanders into the background page.</p>
+              <p><b><code>prefers-reduced-motion</code> is ignored.</b> Lenis smooth-scroll and the scrub crossfade both run unconditionally. A user who asked for reduced motion gets full smoothing + per-frame opacity churn.</p>
+              <p><b>Landscape-only lock is hostile on portrait.</b> The orientation overlay is <code>display:flex !important</code> for all portrait ≤1024px with no “view anyway” escape; on iOS Safari the <code>screen.orientation.lock</code> fails silently and the overlay simply stays. The nav-rail years rest at ≈1.7:1 contrast (<code>white/35</code> on black).</p>
+              <p><b><code>scrollToSection</code> is over-engineered.</b> ~60 lines of nudge + snap math (<code>idx === 0 ? target : min(target+1,…)</code>, <code>window.scrollTo</code> inside Lenis <code>onComplete</code>) to land on a progress value. The reasoning is correct and documented, but it’s the single most fragile spot in the repo — and there’s no test around it.</p>
+            </td>
+          </tr>
+          <tr>
+            <td><span class="sev low">Low</span></td>
+            <td>
+              <p><b>Leftover names/semantics:</b> <code>#hero-canvas-wrapper</code> (the canvas is gone), <code>&lt;html class="dark"&gt;</code> (a no-op without <code>@custom-variant dark</code> — the site is dark by literal color choice), <code>FRAME_W/H</code> + <code>SOURCE_*</code> exports nobody reads, and two near-duplicate orientation media queries. All harmless; all noise.</p>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <hr />
+
+  <!-- RECOMMENDATIONS -->
+  <section>
+    <div class="section-head">
+      <p class="eyebrow">Sequenced work</p>
+      <h2>Recommendations</h2>
+    </div>
+    <div class="phases">
+      <div class="phase now">
+        <p class="stamp">Now — this week</p>
+        <ul>
+          <li>SEO essentials: meta description, OG/Twitter, canonical, favicon (inline SVG), fix the <code>&lt;title&gt;</code>.</li>
+          <li>Respect <code>prefers-reduced-motion</code>: disable Lenis smoothing, keep scrub.</li>
+          <li>Defer the initial preload until first scroll/touch.</li>
+          <li><code>&lt;noscript&gt;</code> notice.</li>
+        </ul>
+      </div>
+      <div class="phase soon">
+        <p class="stamp">Soon — before this grows</p>
+        <ul>
+          <li>Make the modal a real dialog (role, focus trap, return focus).</li>
+          <li>Centralize <code>#f27d26</code> — hardcoded ~20&times; across HTML/CSS/JS.</li>
+          <li>Re-extract the strip at WIDTH=1000 / webp → target ≈7 MB.</li>
+          <li>Vitest + jsdom for <code>scrollToSection</code>/<code>getProgressScrollPosition</code>.</li>
+          <li>Visibility pass on the nav rail contrast.</li>
+        </ul>
+      </div>
+      <div class="phase later">
+        <p class="stamp">Later · nice to have</p>
+        <ul>
+          <li>Rename <code>#hero-canvas-wrapper</code>.</li>
+          <li>Trim unused <code>FRAME_*</code> metadata from the generator output.</li>
+          <li>robots.txt / sitemap once the real domain exists.</li>
+          <li><code>base:</code> in the Vite config if it ever deploys under a GitHub-Pages subpath.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <hr />
+
+  <!-- WHAT'S GOOD / BAD / VIBE -->
+  <section>
+    <div class="section-head">
+      <p class="eyebrow">Honest read</p>
+      <h2>Good, questionable, and the vibecode</h2>
+    </div>
+
+    <div class="panel">
+      <h3>Genuinely good</h3>
+      <ul class="good-list">
+        <li><b>The frame-strip architecture is the right call.</b> 122 stills at build time, two-<code>&lt;img&gt;</code> crossfade at runtime, no video decoding in the browser — the Apple/NYT pattern done simply. <code>reverse: true</code> (chronological source vs. reverse-chronological story) is correct and documented.</li>
+        <li><b>Lifecycle discipline.</b> <code>destroy()</code> on every class, <code>beforeunload</code>/<code>pagehide</code> teardown, Lenis↔ScrollTrigger sync on the gsap ticker. Most AI-authored sites leak listeners; this one cleans up.</li>
+        <li><b>Real geometry fix with real documentation.</b> The comment explaining why a section’s top edge ≠ its scroll-progress, the +1&nbsp;px nudge, the snap-on-complete — that’s someone who hit an actual bug and understood the cause.</li>
+        <li><b>Tiny, honest modules.</b> 4 source files, each with one job, <code>main.js</code> as a thin composition root.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>Questionable</h3>
+      <ul class="bad-list">
+        <li><b><code>scrollToSection</code> is 10× the problem it solves.</b> The nudge/onComplete rig accreted patches onto a 3-line lerp. It works — and nobody will touch it.</li>
+        <li><b>Silently-dead wiring that <i>looked</i> live.</b> <code>window.ScrollTrigger</code> never existed; the resize handler pretended to refresh. Classic “something must handle resize” scaffolding. (Removed.)</li>
+        <li><b>Generated-file contract is loose.</b> <code>frame-sources.js</code> exports 8 constants nothing imports; the info already lives in <code>frame-manifest.json</code>.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h3>Vibecoding — concrete traces</h3>
+      <ul class="v-list">
+        <li><code>tsconfig.json</code> with <code>react-jsx</code> + <code>experimentalDecorators</code> from a React template. Nothing here uses JSX or decorators. <i>(Removed.)</i></li>
+        <li><code>metadata.json</code> announcing a server-side Gemini API and “canvas transitions” for a site that has neither. <i>(Deleted.)</i></li>
+        <li><code>spatial.agent.md</code> — a whole agent definition for a <i>different project</i>. <i>(Deleted.)</i></li>
+        <li><code>autoprefixer</code> — required by Tailwind v3, useless under v4’s Lightning CSS, installed “just in case”. <i>(Removed.)</i></li>
+        <li><code>.glass-story-card</code> CSS <i>and</i> a GSAP reveal for cards that never existed in the markup. <i>(Removed.)</i></li>
+        <li>Five unused era fields that only the deleted particle system read. <i>(Removed.)</i></li>
+        <li>An <code>@</code> alias, a <code>DISABLE_HMR</code> env switch, a <code>clean</code> script aimed at a nonexistent <code>server.js</code> — never used once. <i>(Removed.)</i></li>
+      </ul>
+      <p>None of this is “bad code” — it’s scaffolding that shipped with the scaffold and was never audited. The point is it all had the same origin: template defaults and “just in case” dependencies, not the problem.</p>
+    </div>
+  </section>
+
+  <hr />
+
+  <!-- QUESTIONS -->
+  <section id="grill">
+    <div class="section-head">
+      <p class="eyebrow">Things only you know</p>
+      <h2>Grill me</h2>
+    </div>
+    <ol class="panel" style="padding-left:36px;">
+      <li><b>Why is the story reverse-chronological</b> (Present → 1832, scroll down = time travel backwards)? It’s baked into the whole frame mapping via <code>reverse: true</code>. Intentional thesis, or a default that stuck?</li>
+      <li><b>Why 220vh per era?</b> That fixes scrub pacing — 5×220vh ≈ 11 viewport-heights of scroll. Tuned by feel, or a number that “seemed right”?</li>
+      <li><b>Is the landscape-only lock a hard requirement?</b> On iOS it fails silently and the overlay traps portrait users with no way out.</li>
+      <li><b>Was the <code>scrollToSection</code> nudge bug real on device,</b> or a speculative fix? (I verified the geometry claim — I want to know if it’s ground-truth-found or defensive.)</li>
+      <li><b>What’s the deployment target?</b> If it’s GitHub Pages under a subpath, the asset URLs are broken until a <code>base:</code> is set. Netlify/Vercel/CF need nothing.</li>
+      <li><b>The story sections are empty spacers.</b> The “story” is only the hero + modal. Are story cards planned (then the removed <code>.glass-story-card</code> was a forward dependency), or is pure-visual the intended design?</li>
+      <li><b>Ownership of the footage/stills?</b> A UNESCO-landmark site with historical images — if it ever goes on a client domain, licensing matters.</li>
+      <li><b>Who is the audience?</b> Tourists searching “Teatro Calderón”, students, a museum commission? It decides whether SEO/a11y/language (Spanish?) matter.</li>
+    </ol>
+  </section>
+
+  <hr />
+
+  <!-- VERDICT -->
+  <section id="verdict">
+    <div class="section-head">
+      <p class="eyebrow">Score rationale</p>
+      <h2>Verdict</h2>
+    </div>
+
+    <div class="panel">
+      <h3>Architecture — 8/10</h3>
+      <p>Right pattern for the job, and one that’s easy to get wrong (video-in-browser is the trap; you avoided it). Modules are small and correctly scoped. The one penalty is <code>scrollToSection</code>’s grown-by-patch geometry rig.</p>
+      <h3>Code quality — 7.5/10</h3>
+      <p>Comments genuinely explain <em>why</em>, not just <em>what</em>; naming is mostly honest. Deducted for the dead surface that accumulated (now removed) and a few magic numbers (<code>duration 1.2</code>, <code>touchMultiplier 1.8</code>, the ±12/24 window) that deserve constants.</p>
+      <h3>Maintainability — 7/10</h3>
+      <p>Excellent destroy() discipline and clear boundaries. The future pain points: the auto-generated 300-line module, the untested geometry math, and docs that had drifted stale in four places (now fixed).</p>
+      <h3>Performance — 7/10</h3>
+      <p>60&nbsp;kB gzip JS is lean; the frame-strip avoids the video-decode trap. But 18.5&nbsp;MB of committed stills and a 3.8&nbsp;MB first-paint preload are the honest cost of “frame-accurate” — tuning, not architecture, is the issue.</p>
+      <h3>Accessibility — 4/10</h3>
+      <p>The hardest miss. Real <code>&lt;button&gt;</code>s and aria-labels are the good 30%; no focus trap / dialog semantics, ignored reduced-motion, a portrait-excluding overlay, and nav text that sits at ~1.7:1 contrast drag it down hard. For a content piece, this is fixable in a day and changes nothing visually.</p>
+      <h3>Developer experience — 7/10</h3>
+      <p>0.6&nbsp;s builds, four scripts, a debug hook, clean dependency tree. No test harness and no lint is a net loss for exactly the file that needs protection (<code>scrollToSection</code>).</p>
+      <h3>Overall — 7.5/10</h3>
+      <p>This is a <em>good, small, well-built</em> site with three honest gaps: findability (SEO), inclusivity (a11y), and its own weight (18&nbsp;MB). All three are cheap to fix and none require changing what’s genuinely good — the scrubbing architecture and the lifecycle discipline.</p>
+    </div>
+
+    <p class="foot">Generated by Claude Code during a codebase audit. All file paths reference the repo at <code>main</code> after the Phase-1 cleanup. Verdicts are the reviewer’s; the scores are deliberately not flattering.</p>
+  </section>
+
+</div>
+</body>
+</html>

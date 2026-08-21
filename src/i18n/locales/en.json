@@ -1,0 +1,93 @@
+{
+  "meta": {
+    "title": "Teatro Calderón — Five Eras of History in Zacatecas",
+    "description": "An interactive scrollytelling journey through five historical eras of Teatro Fernando Calderón in Zacatecas, Mexico — from the royal jail of the 1830s to the 1993 UNESCO World Heritage restoration.",
+    "ogTitle": "Teatro Calderón — Five Eras of History in Zacatecas",
+    "ogDescription": "Scroll through 200 years of Teatro Fernando Calderón: royal jail, the great fire of 1889, Porfirian rebirth, the Revolution, and UNESCO World Heritage.",
+    "twitterTitle": "Teatro Calderón — Five Eras of History in Zacatecas",
+    "twitterDescription": "An interactive scrollytelling journey through five eras of Teatro Fernando Calderón in Zacatecas, Mexico."
+  },
+  "ui": {
+    "viewChronicle": "View chronicle",
+    "scrollDown": "Scroll down",
+    "closeModal": "Close Modal (Esc)",
+    "eraTimeline": "Era timeline",
+    "chronicleLegacy": "Chronicle & Legacy",
+    "historicalContext": "Historical Context",
+    "visualArchive": "Historical Visual Archive",
+    "noscript": {
+      "title": "Teatro Calderón",
+      "body": "This experience needs JavaScript — it scrolls through two centuries of the theater's history, frame by frame."
+    },
+    "footer": {
+      "languageLabel": "Language"
+    }
+  },
+  "eras": {
+    "unesco": {
+      "title": "UNESCO World Heritage",
+      "subtitle": "Restoration & Global Recognition",
+      "badge": "WORLD HERITAGE",
+      "description": "After decades of decline — years spent as a cinema and even as university facilities — Teatro Fernando Calderón was meticulously restored and triumphantly reopened in 1993 under the stewardship of the Universidad Autónoma de Zacatecas. That same year, UNESCO inscribed the Historic Centre of Zacatecas as a World Heritage Site, sealing the theater's status as a global cultural monument. The quarry stone facade was revived, the horseshoe hall brought back to life, and the theater reclaimed its role as the heartbeat of the city.",
+      "narrative": "When the curtain rose again in 1993, generations who had only known the theater as a silent memory filled the balconies once more — and the world officially took notice. Crowned by UNESCO's recognition, the Calderón glowed anew, a century after the fire that should have ended it.",
+      "facts": [
+        { "label": "Reopening Year", "value": "1993" },
+        { "label": "UNESCO Inscription", "value": "Historic Centre of Zacatecas, 1993" },
+        { "label": "Custodian", "value": "Universidad Autónoma de Zacatecas (UAZ)" },
+        { "label": "Restoration Focus", "value": "Quarry Facade, Horseshoe Hall & Stage Machinery" }
+      ]
+    },
+    "revolution": {
+      "title": "La Toma de Zacatecas",
+      "subtitle": "Battle Scars of the Mexican Revolution",
+      "badge": "REVOLUTIONARY ERA",
+      "description": "On June 23, 1914, General Pancho Villa's Division del Norte launched the legendary storming of Zacatecas against the federal forces of Victoriano Huerta. Teatro Calderón became a command shelter and field post. The exterior quarry facade sustained artillery impacts and bullet scars during intense urban combat.",
+      "narrative": "Amidst cannon blasts echoing from Cerro de la Bufa, the theater stood resolute. Revolutionary troops sheltered in its foyers, leaving enduring bullet marks on the pink quarry exterior that remain preserved to this day.",
+      "facts": [
+        { "label": "Historical Event", "value": "Battle of Zacatecas (La Toma)" },
+        { "label": "Commander", "value": "General Francisco \"Pancho\" Villa" },
+        { "label": "Theater Function", "value": "Revolutionary Barracks & Field Hospital" },
+        { "label": "Impact", "value": "Facade damage; interior preserved by revolutionary guards" }
+      ]
+    },
+    "porfirian": {
+      "title": "Porfirian Rebirth & Grand Opening",
+      "subtitle": "Inauguration of the Neo-Renaissance Masterpiece",
+      "badge": "GRAND INAUGURATION",
+      "description": "Designed by renowned architect George E. King under Governor Jesús Aréchiga, the newly rebuilt Teatro Fernando Calderón held its grand inauguration on May 16, 1897. Featuring imported French metalwork, Venetian mirrors, and an Italian-style horseshoe hall, it became Mexico's premier opera house outside the capital.",
+      "narrative": "The night of May 16, 1897 glittered with silver barons, diplomats, and artists in formal evening gowns. As the orchestra struck the first notes of Verdi, Zacatecas reclaimed its rightful place as Mexico's cultural titan.",
+      "facts": [
+        { "label": "Lead Architect", "value": "George E. King (American/Mexican Master)" },
+        { "label": "Governor", "value": "General Jesús Aréchiga" },
+        { "label": "Inaugural Opera", "value": "Un Ballo in Maschera by Giuseppe Verdi" },
+        { "label": "Highlight", "value": "Bronze chandelier crafted in Paris" }
+      ]
+    },
+    "fire": {
+      "title": "The Great Fire of 1889",
+      "subtitle": "Tragedy and Ashes of the Wood-Framed Theater",
+      "badge": "CATASTROPHIC FIRE",
+      "description": "On October 3, 1889, during a rehearsal performance, a misplaced gas lantern ignited backstage curtains in the original wooden theater built in 1833. The inferno rapidly engulfed the ornate wooden stage, balconies, and roof, leaving only charred quarry perimeter walls standing.",
+      "narrative": "Citizens rushed into Hidalgo Avenue carrying buckets from municipal fountains, but the wooden interior was consumed in hours. Out of the ashes grew the fierce determination of Zacatecans to rebuild a fireproof venue using modern iron engineering.",
+      "facts": [
+        { "label": "Date of Fire", "value": "October 3, 1889" },
+        { "label": "Cause", "value": "Gas Lamp Ignition on Stage Drapery" },
+        { "label": "Damage", "value": "Complete Destruction of Wooden Structure" },
+        { "label": "Aftermath", "value": "Public Mobilization to Reconstruct with Fireproof Iron" }
+      ]
+    },
+    "jail": {
+      "title": "The Royal Jail & First Footprint",
+      "subtitle": "From Colonial Dungeon to First Wooden Stage",
+      "badge": "FOUNDATIONAL ORIGINS",
+      "description": "Before the grand theater existed, this central site housed the \"Cárcel Real\" (Royal Jail) of Zacatecas, constructed in the 18th century. In 1832, Governor Francisco García Salinas ordered the prison relocated, dedicating the prime footprint to create the city's very first public theater.",
+      "narrative": "Where prisoners once languished behind thick colonial stone walls, Governor García Salinas envisioned a temple of light, poetry, and civic discourse. In 1833, the first wooden curtain rose above the ancient prison foundations.",
+      "facts": [
+        { "label": "Original Purpose", "value": "Cárcel Real de Zacatecas (Royal Prison)" },
+        { "label": "Visionary Governor", "value": "Francisco García Salinas (\"Tata Pachito\")" },
+        { "label": "First Construction", "value": "1833 Wooden Amphitheater" },
+        { "label": "Dedication", "value": "Renamed after playwright Fernando Calderón y Beltrán" }
+      ]
+    }
+  }
+}

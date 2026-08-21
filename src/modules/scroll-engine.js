@@ -5,23 +5,16 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 gsap.registerPlugin(ScrollTrigger);
 
 export class ScrollEngine {
-  constructor({ erasData, renderer, onSectionChange, onYearChange, onAutoPlayChange }) {
+  constructor({ erasData, renderer, onSectionChange }) {
     this.eras = erasData;
     this.renderer = renderer;
     this.onSectionChange = onSectionChange;
-    this.onYearChange = onYearChange;
-    this.onAutoPlayChange = onAutoPlayChange;
 
     this.lenis = null;
     this.currentSectionIndex = 0;
-    this.animatedYear = { value: erasData[0].year };
     this.storyContainer = null;
     this.storySections = [];
     this.progressBar = null;
-    this.autoPlayActive = false;
-    this.autoPlayDuration = 16;
-    this.autoPlayTimeout = null;
-    this.onAutoPlayChange = null;
     this.rafTick = null;
     this.initialized = false;
 
@@ -32,23 +25,31 @@ export class ScrollEngine {
     if (this.initialized) return;
     this.initialized = true;
 
-    this.lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      direction: 'vertical',
-      smoothWheel: true,
-      wheelMultiplier: 1.0,
-      touchMultiplier: 1.8
-    });
+    // Respect prefers-reduced-motion: skip Lenis smoothing and use native
+    // scrolling instead. ScrollTrigger works with native scroll, so only the
+    // easing is lost.
+    this.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    this.lenis.on('scroll', ScrollTrigger.update);
+    if (!this.reduceMotion) {
+      this.lenis = new Lenis({
+        duration: 1.2,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        direction: 'vertical',
+        smoothWheel: true,
+        wheelMultiplier: 1.0,
+        touchMultiplier: 1.8
+      });
 
-    this.rafTick = (time) => {
-      this.lenis?.raf(time * 1000);
-    };
+      this.lenis.on('scroll', ScrollTrigger.update);
 
-    gsap.ticker.add(this.rafTick);
-    gsap.ticker.lagSmoothing(0);
+      this.rafTick = (time) => {
+        this.lenis?.raf(time * 1000);
+      };
+
+      gsap.ticker.add(this.rafTick);
+      gsap.ticker.lagSmoothing(0);
+    }
+
     this.setupScrollTriggers();
   }
 
@@ -81,48 +82,12 @@ export class ScrollEngine {
           this.handleSectionChange(clampedIdx);
         }
 
-        const targetYear = this.eras[clampedIdx].year;
-        const nextYear = (this.eras[clampedIdx + 1] || this.eras[clampedIdx]).year;
-        const currentInterpYear = Math.round(targetYear + (nextYear - targetYear) * inEraProgress);
-
-        if (this.onYearChange) {
-          this.onYearChange(currentInterpYear, this.eras[clampedIdx]);
-        }
-
         if (this.progressBar) {
           this.progressBar.style.width = `${progress * 100}%`;
         }
       }
     });
 
-    this.storySections.forEach((section) => {
-      const card = section.querySelector('.glass-story-card');
-      if (!card) return;
-
-      gsap.fromTo(
-        card,
-        {
-          opacity: 0,
-          y: 60,
-          scale: 0.95,
-          filter: 'blur(8px)'
-        },
-        {
-          opacity: 1,
-          y: 0,
-          scale: 1,
-          filter: 'blur(0px)',
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: section,
-            start: 'top 65%',
-            end: 'top 20%',
-            scrub: 0.5,
-            toggleActions: 'play reverse play reverse'
-          }
-        }
-      );
-    });
   }
 
   handleSectionChange(newIndex) {
@@ -148,22 +113,23 @@ export class ScrollEngine {
    * @param {number} index era/section index to jump to
    */
   scrollToSection(index) {
-    if (!this.lenis) return;
-
     const last = this.eras.length - 1;
     const idx = Math.min(Math.max(index, 0), last);
 
-    if (this.storySections[idx]) {
-      const target = this.getProgressScrollPosition(last > 0 ? idx / last : 0);
-      if (target !== null) {
-        // Nudge a single pixel past the boundary so floating-point rounding at
-        // an exact era boundary can never leave activeIdx one era behind.
-        // The Present dot (idx 0) must land exactly on progress=0 (the trigger
-        // start) — scrolling to literal 0 would put us BEFORE the trigger and
-        // yield negative progress, unfilling every dot.
-        const y = idx === 0
-          ? target
-          : Math.min(target + 1, this.storyScrollTrigger?.end ?? target);
+    if (!this.storySections[idx]) return;
+
+    const target = this.getProgressScrollPosition(last > 0 ? idx / last : 0);
+    if (target !== null) {
+      // Nudge a single pixel past the boundary so floating-point rounding at
+      // an exact era boundary can never leave activeIdx one era behind. The
+      // Present dot (idx 0) must land exactly on progress=0 (the trigger
+      // start) — scrolling to literal 0 would put us BEFORE the trigger and
+      // yield negative progress, unfilling every dot.
+      const y = idx === 0
+        ? target
+        : Math.min(target + 1, this.storyScrollTrigger?.end ?? target);
+
+      if (this.lenis) {
         this.lenis.scrollTo(y, {
           duration: 1.2,
           // Lenis' eased animation can stop a pixel or two short of the exact
@@ -171,13 +137,17 @@ export class ScrollEngine {
           // final position deterministically to land exactly on the era.
           onComplete: () => {
             window.scrollTo(0, y);
-            if (window.ScrollTrigger) window.ScrollTrigger.update();
+            ScrollTrigger.update();
           }
         });
-        return;
+      } else {
+        // Reduced motion / native scroll: jump straight to the position.
+        window.scrollTo(0, y);
+        ScrollTrigger.update();
       }
-      this.lenis.scrollTo(this.storySections[idx], { offset: 0, duration: 1.2 });
+      return;
     }
+    this.lenis?.scrollTo(this.storySections[idx], { offset: 0, duration: 1.2 });
   }
 
   /**
@@ -206,56 +176,21 @@ export class ScrollEngine {
     return start + (end - start) * p;
   }
 
-  startAutoPlay() {
-    if (!this.lenis || this.autoPlayActive) return;
-    this.autoPlayActive = true;
-    if (typeof this.onAutoPlayChange === 'function') {
-      this.onAutoPlayChange(this.autoPlayActive);
-    }
-    const endPosition = document.documentElement.scrollHeight - window.innerHeight;
-    if (typeof this.lenis.stop === 'function') {
-      this.lenis.stop();
-    }
-    this.lenis.scrollTo(endPosition, {
-      duration: this.autoPlayDuration,
-      easing: (t) => t
-    });
-
-    if (this.autoPlayTimeout !== null) {
-      window.clearTimeout(this.autoPlayTimeout);
-    }
-    this.autoPlayTimeout = window.setTimeout(() => {
-      this.stopAutoPlay();
-    }, this.autoPlayDuration * 1000);
+  /**
+   * Pause Lenis while a modal/overlay is open. The page is locked (body
+   * overflow hidden) but Lenis would otherwise keep intercepting wheel
+   * events, starving the modal's own scroll container. No-op under reduced
+   * motion (no Lenis instance).
+   */
+  stop() {
+    this.lenis?.stop();
   }
 
-  stopAutoPlay() {
-    if (!this.lenis || !this.autoPlayActive) return;
-    this.autoPlayActive = false;
-    if (typeof this.lenis.stop === 'function') {
-      this.lenis.stop();
-    }
-    if (this.autoPlayTimeout !== null) {
-      window.clearTimeout(this.autoPlayTimeout);
-      this.autoPlayTimeout = null;
-    }
-    if (typeof this.onAutoPlayChange === 'function') {
-      this.onAutoPlayChange(this.autoPlayActive);
-    }
-  }
-
-  toggleAutoPlay() {
-    if (this.autoPlayActive) {
-      this.stopAutoPlay();
-    } else {
-      this.startAutoPlay();
-    }
+  start() {
+    this.lenis?.start();
   }
 
   destroy() {
-    if (this.autoPlayActive) {
-      this.stopAutoPlay();
-    }
     if (this.lenis) {
       this.lenis.destroy();
       this.lenis = null;
