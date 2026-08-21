@@ -136,6 +136,55 @@ function listFrames() {
     .sort();
 }
 
+/**
+ * Detect the actual extension of the committed desktop frames (e.g. 'jpg' or
+ * 'webp'). Falls back to the target EXT when no frames exist yet.
+ */
+function detectFrameExt() {
+  const frames = listFrames();
+  if (!frames.length) return EXT;
+  const m = frames[0].match(/\.(jpg|jpeg|webp)$/);
+  return m ? (m[1] === 'jpeg' ? 'jpg' : m[1]) : EXT;
+}
+
+/**
+ * When the committed desktop strip is in a different format than the target
+ * FORMAT (e.g. converting the committed JPEG strip to WebP), transcode it in
+ * place with one ffmpeg pass and remove the old-format frames. Idempotent:
+ * no-op when the formats already match.
+ */
+function ensureDesktopFormat() {
+  const oldFrames = listFrames();
+  if (!oldFrames.length) return;
+  const current = detectFrameExt();
+  if (current === EXT) return;
+
+  if (spawnSync('ffmpeg', ['-version'], { stdio: 'ignore' }).status !== 0) {
+    fail('"ffmpeg" is not installed / not on PATH — required to convert the frame strip format.');
+  }
+
+  const args = [
+    '-hide_banner', '-loglevel', 'error', '-y',
+    '-i', path.join(OUT_DIR, `frame-%04d.${current}`),
+    ...(FORMAT === 'webp'
+      ? ['-c:v', 'libwebp', '-quality', String(QUALITY), '-compression_level', '4']
+      : ['-q:v', String(QUALITY)]),
+    path.join(OUT_DIR, `frame-%04d.${EXT}`)
+  ];
+  console.log(`   ⏳ converting desktop strip ${current} → ${EXT}…`);
+  run('ffmpeg', args);
+
+  const converted = listFrames().filter((f) => f.endsWith(`.${EXT}`));
+  if (converted.length !== oldFrames.length) {
+    fail(`Expected ${oldFrames.length} frames after format conversion but got ${converted.length}.`);
+  }
+  for (const file of oldFrames) rmSync(path.join(OUT_DIR, file), { force: true });
+  // The extraction manifest records the old format's fingerprint; it is only
+  // consulted when the source video is present, so drop it to avoid a stale
+  // "up to date" skip on a future video-backed run.
+  if (existsSync(MANIFEST)) rmSync(MANIFEST, { force: true });
+}
+
 function listMobileFrames() {
   if (!existsSync(MOBILE_DIR)) return [];
   return readdirSync(MOBILE_DIR)
@@ -149,11 +198,15 @@ function totalBytes() {
 
 /**
  * Downscale the desktop frame strip into MOBILE_DIR (one ffmpeg pass over the
- * `frame-%04d` sequence). Idempotent: skips when the recorded width + count
- * match. Returns the first mobile frame's probe metadata, or null when there
- * are no desktop frames to downscale.
+ * `frame-%04d` sequence). Idempotent: skips when the recorded width + count +
+ * format match. Returns the first mobile frame's probe metadata, or null when
+ * there are no desktop frames to downscale.
+ *
+ * @param {number} desktopCount number of desktop frames to downscale
+ * @param {string} [inputExt]   extension of the desktop frames to read
+ *                              (defaults to the target EXT)
  */
-function generateMobileStrip(desktopCount) {
+function generateMobileStrip(desktopCount, inputExt = EXT) {
   if (desktopCount === 0) return null;
 
   let recorded = null;
@@ -170,6 +223,7 @@ function generateMobileStrip(desktopCount) {
     recorded
     && recorded.width === MOBILE_WIDTH
     && recorded.count === desktopCount
+    && recorded.format === FORMAT
     && existing.length === desktopCount
   ) {
     console.log(`   ✓ mobile strip up to date (${existing.length} frames @ ${MOBILE_WIDTH}px) — skipping.`);
@@ -181,9 +235,12 @@ function generateMobileStrip(desktopCount) {
   }
 
   mkdirSync(MOBILE_DIR, { recursive: true });
+  // Clear any stale frames (e.g. a previous format's strip) so the count
+  // check below only sees the freshly generated ones.
+  for (const file of listMobileFrames()) rmSync(path.join(MOBILE_DIR, file), { force: true });
   const args = [
     '-hide_banner', '-loglevel', 'error', '-y',
-    '-i', path.join(OUT_DIR, `frame-%04d.${EXT}`),
+    '-i', path.join(OUT_DIR, `frame-%04d.${inputExt}`),
     '-vf', `scale=${MOBILE_WIDTH}:-2`,
     // Match the desktop extraction's numbering (frame-0000.jpg first); the
     // image2 muxer otherwise starts at 1, shifting every index by one.
@@ -201,7 +258,7 @@ function generateMobileStrip(desktopCount) {
   if (outCount !== desktopCount) {
     fail(`Expected ${desktopCount} mobile frames but got ${outCount}.`);
   }
-  writeFileSync(MOBILE_MANIFEST, `${JSON.stringify({ width: MOBILE_WIDTH, count: outCount }, null, 2)}\n`);
+  writeFileSync(MOBILE_MANIFEST, `${JSON.stringify({ width: MOBILE_WIDTH, count: outCount, format: FORMAT }, null, 2)}\n`);
 
   const mobileMeta = probeStream(path.join(MOBILE_DIR, listMobileFrames()[0]));
   console.log(`   ✓ mobile strip: ${outCount} frames (${mobileMeta.width}×${mobileMeta.height})`);
@@ -291,12 +348,17 @@ function main() {
     console.log(`      using committed frame strip in ${path.relative(ROOT, OUT_DIR)}…`);
     if (declared && declared.count === existingCount) {
       console.log(`   ✓ committed frame strip complete (${existingCount} frames) — skipping extraction.`);
-      const mobileMeta = generateMobileStrip(existingCount);
+      // Transcode the committed strip to the target FORMAT when it differs
+      // (e.g. converting the committed JPEG strip to WebP), then regenerate
+      // the mobile strip from whatever format the desktop frames are in.
+      ensureDesktopFormat();
+      const inputExt = detectFrameExt();
+      const mobileMeta = generateMobileStrip(existingCount, inputExt);
       writeModule({
         meta: null,
         fp: {
           step: declared.step ?? STEP,
-          format: declared.format || FORMAT,
+          format: FORMAT,
           sourceFps: declared.sourceFps ?? 0,
           sourceDuration: declared.sourceDuration ?? 0,
           sourceFrames: declared.sourceFrames ?? 0
