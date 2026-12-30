@@ -20,6 +20,7 @@ export class UIController {
       modal: document.querySelector('#detail-modal'),
       modalBody: document.querySelector('#modal-content-body'),
       scrollArrowBtn: document.querySelector('#scroll-arrow-btn'),
+      chronicleBtn: document.querySelector('#chronicle-btn'),
       eraOverlayBtn: document.querySelector('#era-overlay-btn'),
       eraOverlayYear: document.querySelector('#era-overlay-year'),
       eraOverlayTitle: document.querySelector('#era-overlay-title'),
@@ -104,6 +105,7 @@ export class UIController {
     if (this.elements.scrollArrowBtn) {
       this.elements.scrollArrowBtn.addEventListener('click', this.eventHandlers.handleScrollArrowClick);
     }
+    this.elements.chronicleBtn?.addEventListener('click', this.eventHandlers.handleEraOverlayClick);
     if (this.elements.eraOverlayBtn) {
       this.elements.eraOverlayBtn.addEventListener('click', this.eventHandlers.handleEraOverlayClick);
     }
@@ -285,6 +287,7 @@ export class UIController {
     if (this.elements.scrollArrowBtn) {
       this.elements.scrollArrowBtn.removeEventListener('click', this.eventHandlers.handleScrollArrowClick);
     }
+    this.elements.chronicleBtn?.removeEventListener('click', this.eventHandlers.handleEraOverlayClick);
     if (this.elements.eraOverlayBtn) {
       this.elements.eraOverlayBtn.removeEventListener('click', this.eventHandlers.handleEraOverlayClick);
     }

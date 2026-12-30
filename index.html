@@ -27,10 +27,40 @@
   </head>
   <body class="bg-[#050505] text-slate-100 min-h-screen selection:bg-[#f27d26]/30 selection:text-amber-200 flex flex-col overflow-x-hidden">
 
-    <!-- Atmospheric Background Glow Layer -->
-    <div class="fixed inset-0 pointer-events-none z-0 opacity-20">
-      <div class="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_40%,#2a1208_0%,transparent_75%)]"></div>
-      <div class="absolute bottom-[-10%] right-[-10%] w-[550px] h-[550px] bg-[#f27d26] rounded-full blur-[140px] opacity-10"></div>
+    <div class="stage">
+      <button id="era-overlay-btn" type="button" aria-haspopup="dialog" class="text-left">
+        <span id="era-overlay-year" class="block font-mono font-semibold">1993</span>
+        <span id="era-overlay-title" class="block font-serif uppercase">UNESCO World Heritage</span>
+      </button>
+
+      <div id="hero-canvas-wrapper" class="relative overflow-hidden pointer-events-none"></div>
+
+      <button id="chronicle-btn" type="button" aria-haspopup="dialog" class="font-mono uppercase">
+        <span data-i18n="ui.viewChronicle">View chronicle</span>
+        <svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 20 20">
+          <path d="M3 17 17 3M4 3h13v13"/>
+        </svg>
+      </button>
+
+    <div id="side-rail" class="fixed right-5 md:right-8 top-0 bottom-0 z-40 pointer-events-none">
+      <nav id="era-year-nav" aria-label="Era timeline" data-i18n-aria-label="ui.eraTimeline"
+           class="hidden lg:flex flex-col items-end justify-between h-full py-6 md:py-8 pointer-events-auto">
+      </nav>
+    </div>
+
+    <footer id="language-toggle" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 transition-opacity duration-300 lg:left-6 lg:bottom-6 lg:translate-x-0 lg:opacity-100 lg:visible lg:pointer-events-auto">
+      <nav aria-label="Language" data-i18n-aria-label="ui.footer.languageLabel"
+           class="flex items-center gap-3 font-mono text-[10px] uppercase tracking-widest bg-black/50 backdrop-blur-md border border-white/10 rounded-full px-4 py-2">
+        <button type="button" data-lang="en" class="text-white/40 hover:text-white/70 transition-colors cursor-pointer">English</button>
+        <span class="text-white/30" aria-hidden="true">|</span>
+        <button type="button" data-lang="es" class="text-white/40 hover:text-white/70 transition-colors cursor-pointer">Español</button>
+      </nav>
+    </footer>
+      <button id="scroll-arrow-btn" type="button" title="Scroll down" data-i18n-title="ui.scrollDown">
+        <svg aria-hidden="true" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 30 30">
+          <path d="M15 3v24m-9-9 9 9 9-9"/>
+        </svg>
+      </button>
     </div>
 
     <!-- Top Sticky Progress Bar -->
@@ -38,44 +68,7 @@
       <div id="scroll-progress-bar" style="transform: scaleX(0)" class="h-full bg-gradient-to-r from-[#ea580c] via-[#f27d26] to-[#ffaa66] w-full origin-left shadow-[0_0_12px_#f27d26]"></div>
     </div>
 
-    <!-- Floating Era Overlay (current year + title, opens the detail modal).
-         Title is constrained to the year's monospace width (~5.4rem mobile /
-         ~9rem desktop, 4-digit years) so it wraps in the same column. -->
-    <button id="era-overlay-btn" type="button" aria-haspopup="dialog"
-            class="fixed top-6 left-6 md:top-10 md:left-10 z-40 text-left group cursor-pointer select-none">
-      <div id="era-overlay-year" class="font-mono text-4xl md:text-6xl font-bold text-[#f27d26] leading-none tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
-        1993
-      </div>
-      <div class="w-10 h-px bg-[#f27d26]/60 my-2.5 group-hover:w-16 transition-all duration-500"></div>
-      <div id="era-overlay-title" class="font-serif text-white/90 text-sm md:text-base uppercase tracking-[0.12em] md:tracking-[0.18em] leading-snug max-w-[5.4rem] md:max-w-[9rem] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-        UNESCO World Heritage
-      </div>
-      <div class="mt-2 text-[10px] font-mono uppercase tracking-widest text-white/40 group-hover:text-[#f27d26] transition-colors duration-300">
-        <span data-i18n="ui.viewChronicle">View chronicle</span> &rarr;
-      </div>
-    </button>
-
-    <!-- Right-side Era Rail: year navigation, full viewport height (2026 top → 1832 bottom); desktop only -->
-    <div id="side-rail" class="fixed right-5 md:right-8 top-0 bottom-0 z-40 pointer-events-none">
-      <nav id="era-year-nav" aria-label="Era timeline" data-i18n-aria-label="ui.eraTimeline"
-           class="hidden lg:flex flex-col items-end justify-between h-full py-6 md:py-8 pointer-events-auto">
-      </nav>
-    </div>
-
-    <!-- Main Pin Container for GSAP ScrollTrigger Scrollytelling -->
     <main id="pin-container" class="relative flex-1 w-full">
-
-      <!-- Full-Viewport Hero Viewport for Facade Crossfading -->
-      <div id="hero-canvas-wrapper" class="w-full h-screen fixed top-0 left-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none bg-black">
-
-        <!-- Animated Scroll Arrow pointing down (Disappears on scroll) -->
-        <button id="scroll-arrow-btn" class="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 pointer-events-auto cursor-pointer flex items-center justify-center w-11 h-11 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white/80 hover:border-[#f27d26] hover:text-[#f27d26] hover:scale-110 transition-all duration-300 shadow-2xl animate-bounce" title="Scroll down" data-i18n-title="ui.scrollDown">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-          </svg>
-        </button>
-      </div>
-
       <!-- Story Scroll Sections (5 Pure Visual Era Scroll Triggers) -->
       <div id="story-sections-container" class="relative z-10 pointer-events-none">
         <section id="story-section-0" class="story-section min-h-[220vh] w-full"></section>
@@ -101,20 +94,7 @@
       </div>
     </dialog>
 
-    <!-- Language Toggle (fixed bottom bar). Mobile: bottom-center, visibility
-         swaps with the scroll arrow via UIController.setScrollArrowVisible
-         (hidden only at the very top of the story). Desktop (lg+): bottom-left
-         corner, always visible — the lg:opacity-100 / lg:pointer-events-auto
-         overrides win over the JS-toggled opacity-0. Button labels are
-         language names in their own language, conventionally never translated. -->
-    <footer id="language-toggle" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 transition-opacity duration-300 lg:left-6 lg:bottom-6 lg:translate-x-0 lg:opacity-100 lg:visible lg:pointer-events-auto">
-      <nav aria-label="Language" data-i18n-aria-label="ui.footer.languageLabel"
-           class="flex items-center gap-3 font-mono text-[10px] uppercase tracking-widest bg-black/50 backdrop-blur-md border border-white/10 rounded-full px-4 py-2">
-        <button type="button" data-lang="en" class="text-white/40 hover:text-white/70 transition-colors cursor-pointer">English</button>
-        <span class="text-white/30" aria-hidden="true">|</span>
-        <button type="button" data-lang="es" class="text-white/40 hover:text-white/70 transition-colors cursor-pointer">Español</button>
-      </nav>
-    </footer>
+
 
     <noscript>
       <div class="fixed inset-0 z-[200] bg-[#050505] flex items-center justify-center p-6 text-center">

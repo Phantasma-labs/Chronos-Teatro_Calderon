@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
 @theme {
+  --color-brand: #f27d26;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-serif: 'Cinzel', serif, Georgia;
   --font-mono: 'JetBrains Mono', monospace;
@@ -48,4 +49,120 @@
   .animate-ping {
     animation: none !important;
   }
+}
+
+/* The portrait frame divides the title and controls without cropping the facade. */
+.stage {
+  --gutter: 7vw;
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  height: 100dvh;
+  display: grid;
+  grid-template-columns: 100%;
+  grid-template-rows: 3fr min(75.36vw, 41dvh) repeat(3, 1fr);
+  color: #f8f6f1;
+  background: #000;
+}
+
+.stage button {
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.stage button:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+#era-overlay-btn {
+  grid-area: 1 / 1;
+  place-self: center start;
+  margin: 3dvh var(--gutter) 0;
+}
+
+#era-overlay-year {
+  font-size: min(16vw, 7.8dvh);
+  color: var(--color-brand);
+  line-height: 1;
+  letter-spacing: -.035em;
+}
+
+#era-overlay-year::after {
+  content: '';
+  display: block;
+  width: .9em;
+  height: 2px;
+  margin: .3em 0 .25em;
+  background: currentColor;
+}
+
+#era-overlay-title {
+  font-size: min(7.1vw, 3.5dvh);
+  line-height: 1.24;
+  letter-spacing: .025em;
+  max-width: 13em;
+}
+
+:lang(es) #era-overlay-title { font-size: min(6.25vw, 2.96dvh); }
+
+#hero-canvas-wrapper { grid-area: 2 / 1; }
+
+#chronicle-btn {
+  grid-area: 3 / 1;
+  place-self: center start;
+  margin-left: var(--gutter);
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  font-size: clamp(15px, 4.7vw, 22px);
+  letter-spacing: .1em;
+  font-weight: 600;
+}
+
+#chronicle-btn svg, #chronicle-btn:hover, #scroll-arrow-btn { color: var(--color-brand); }
+#chronicle-btn svg { width: 1em; height: 1em; }
+#scroll-arrow-btn {
+  grid-area: 5 / 1;
+  place-self: center;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  transition: opacity .2s;
+}
+
+@media (orientation: landscape) {
+  .stage {
+    --gutter: clamp(12px, 1.8vw, 44px);
+    grid-template-columns: max(155px, 16vw) 1fr max(88px, 10vw);
+    grid-template-rows: auto 1fr auto;
+  }
+
+  #hero-canvas-wrapper { grid-area: 1 / 2 / -1 / 3; }
+  #era-overlay-btn {
+    align-self: start;
+    margin: 8dvh .5vw 0 var(--gutter);
+  }
+
+  #era-overlay-year { font-size: clamp(38px, 4.45vw, 96px); }
+  #era-overlay-year::after { margin: .44em 0 .5em; }
+  #era-overlay-title { font-size: max(17px, 2.05vw); }
+  :lang(es) #era-overlay-title { font-size: max(15px, 1.7vw); }
+
+  #chronicle-btn {
+    grid-area: 2 / 1;
+    align-self: start;
+    margin-top: 5dvh;
+    font-size: max(12px, 1.15vw);
+    letter-spacing: .035em;
+  }
+
+  #scroll-arrow-btn { display: none; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  #era-overlay-btn { margin-top: 5dvh; }
+  #era-overlay-year { font-size: min(10dvh, 38px); }
+  #era-overlay-year::after { margin: 3dvh 0; }
+  #chronicle-btn { margin-top: 2dvh; }
 }
