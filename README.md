@@ -112,6 +112,7 @@ STEP=4 WIDTH=1242 QUALITY=80 FORMAT=webp npm run extract-frames
 
 - Check portrait and landscape in both languages. Keep the whole photograph visible and the year markers connected.
 - Select each year from 1993 to 1832. The nearest marker becomes active while scrolling. The last 5% holds the 1832 image.
+- Drag the orange slider vertically in landscape or horizontally in portrait. Check that wheel scrolling, keyboard arrows and year jumps keep it aligned with the timeline.
 - Open the chronicle from the heading or the link. Tab stays in the dialog and Escape returns focus to the opener.
 - With reduced motion enabled, navigation jumps directly and skips the entrance animations.
 - When changing the grid, update `src/modules/frame-sizes.js` for the responsive preloads.

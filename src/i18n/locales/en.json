@@ -12,6 +12,7 @@
     "scrollDown": "Scroll down",
     "closeModal": "Close Modal (Esc)",
     "eraTimeline": "Era timeline",
+    "scrubTimeline": "Drag through the eras",
     "chronicleLegacy": "Chronicle & Legacy",
     "historicalContext": "Historical Context",
     "noscript": {

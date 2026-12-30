@@ -12,6 +12,7 @@
     "scrollDown": "Desplázate hacia abajo",
     "closeModal": "Cerrar modal (Esc)",
     "eraTimeline": "Línea de tiempo de las eras",
+    "scrubTimeline": "Arrastra para recorrer las eras",
     "chronicleLegacy": "Crónica y Legado",
     "historicalContext": "Contexto Histórico",
     "noscript": {

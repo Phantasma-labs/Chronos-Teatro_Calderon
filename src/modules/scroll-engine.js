@@ -56,9 +56,27 @@ export class ScrollEngine {
     this.storyContainer = document.querySelector('#story-sections-container');
     this.storySections = Array.from(document.querySelectorAll('.story-section'));
     this.progressBar = document.querySelector('#scroll-progress-bar');
+    this.slider = document.querySelector('#timeline-slider');
     const totalSections = this.eras.length;
 
     if (!this.storyContainer || this.storySections.length === 0) return;
+
+    if (this.slider) {
+      this.landscape = window.matchMedia('(orientation: landscape)');
+      this.syncOrientation = () => {
+        this.slider.setAttribute('aria-orientation', this.landscape.matches ? 'vertical' : 'horizontal');
+      };
+      this.syncOrientation();
+      this.landscape.addEventListener('change', this.syncOrientation);
+      this.onScrub = () => {
+        const y = this.getProgressScrollPosition(this.slider.valueAsNumber / 100);
+        if (y === null) return;
+        if (this.lenis) this.lenis.scrollTo(y, { immediate: true });
+        else window.scrollTo(0, y);
+        ScrollTrigger.update();
+      };
+      this.slider.addEventListener('input', this.onScrub);
+    }
 
     this.storyScrollTrigger = ScrollTrigger.create({
       trigger: this.storyContainer,
@@ -74,9 +92,9 @@ export class ScrollEngine {
           this.handleSectionChange(index);
         }
 
-        if (this.progressBar) {
-          this.progressBar.style.setProperty('--progress', progress);
-        }
+        // Keep the slider moving through the final still frame.
+        this.progressBar?.style.setProperty('--progress', self.progress);
+        if (this.slider) this.slider.value = self.progress * 100;
       }
     });
 
@@ -160,6 +178,8 @@ export class ScrollEngine {
   }
 
   destroy() {
+    this.slider?.removeEventListener('input', this.onScrub);
+    this.landscape?.removeEventListener('change', this.syncOrientation);
     if (this.lenis) {
       this.lenis.destroy();
       this.lenis = null;

@@ -68,7 +68,8 @@
   min-height: 44px;
 }
 
-.stage button:focus-visible {
+.stage button:focus-visible,
+#timeline-slider:focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
 }
@@ -190,6 +191,41 @@
   transform: scaleX(var(--progress, 0));
 }
 
+/* Extend by one thumb so its center can reach both end markers. */
+#timeline-slider {
+  --thumb: calc(var(--marker) + 4px);
+  position: absolute;
+  z-index: 1;
+  appearance: none;
+  background: transparent;
+  inline-size: calc(100% + var(--thumb));
+  block-size: 24px;
+  left: calc(var(--thumb) / -2);
+  top: -.5px;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+#timeline-slider::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: 50%;
+  background: var(--color-brand);
+  border: 3px solid var(--color-stage);
+  box-shadow: 0 0 0 1px var(--color-brand);
+}
+
+#timeline-slider::-moz-range-thumb {
+  box-sizing: border-box;
+  width: var(--thumb);
+  height: var(--thumb);
+  border-radius: 50%;
+  background: var(--color-brand);
+  border: 3px solid var(--color-stage);
+  box-shadow: 0 0 0 1px var(--color-brand);
+}
+
 #era-year-nav {
   position: absolute;
   inset: 0 -24px;
@@ -222,10 +258,6 @@
 }
 
 #era-year-nav button[aria-current] { color: var(--color-brand); }
-#era-year-nav button[aria-current]::before {
-  background: currentColor;
-  box-shadow: inset 0 0 0 2px var(--color-stage), 0 0 0 1px currentColor;
-}
 
 @media (hover: hover) {
   #era-year-nav button:hover { color: var(--color-brand); }
@@ -248,6 +280,13 @@
   }
 
   #scroll-progress-bar { transform: scaleY(var(--progress, 0)); }
+  #timeline-slider {
+    writing-mode: vertical-lr;
+    direction: ltr;
+    inset: calc(var(--thumb) / -2) -11.5px auto auto;
+    cursor: ns-resize;
+    touch-action: pan-x;
+  }
   #era-year-nav {
     inset: -22px calc(.5px - var(--marker) / 2) -22px 0;
     flex-direction: column;

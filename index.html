@@ -44,6 +44,9 @@
 
       <div id="side-rail">
         <div class="timeline-track" aria-hidden="true"><div id="scroll-progress-bar"></div></div>
+        <input id="timeline-slider" type="range" min="0" max="100" step="0.1" value="0"
+               aria-label="Drag through the eras" data-i18n-aria-label="ui.scrubTimeline"
+               title="Drag through the eras" data-i18n-title="ui.scrubTimeline">
         <nav id="era-year-nav" class="font-mono" aria-label="Era timeline" data-i18n-aria-label="ui.eraTimeline"></nav>
       </div>
 
@@ -141,6 +144,7 @@
             'ui.scrollDown': 'Scroll down',
             'ui.closeModal': 'Close Modal (Esc)',
             'ui.eraTimeline': 'Era timeline',
+            'ui.scrubTimeline': 'Drag through the eras',
             'ui.footer.languageLabel': 'Language'
           },
           es: {
@@ -149,6 +153,7 @@
             'ui.scrollDown': 'Desplázate hacia abajo',
             'ui.closeModal': 'Cerrar modal (Esc)',
             'ui.eraTimeline': 'Línea de tiempo de las eras',
+            'ui.scrubTimeline': 'Arrastra para recorrer las eras',
             'ui.footer.languageLabel': 'Idioma'
           }
         };
