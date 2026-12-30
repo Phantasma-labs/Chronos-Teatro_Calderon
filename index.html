@@ -160,12 +160,13 @@
     <script>
       (function () {
         var STORAGE_KEY = 'preferred_language';
-        var lang = 'en';
+        var lang = null;
         try {
           var saved = localStorage.getItem(STORAGE_KEY);
           if (saved === 'es' || saved === 'en') lang = saved;
         } catch (e) {}
-        if (lang === 'en') {
+        if (!lang) {
+          lang = 'en';
           var langs = navigator.languages || [navigator.language];
           for (var i = 0; i < langs.length; i++) {
             var l = String(langs[i]).toLowerCase();
