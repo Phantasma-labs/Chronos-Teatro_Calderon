@@ -286,3 +286,11 @@
 
   #language-toggle button { min-width: max(44px, 2.2em); }
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  #era-year-nav button::before { transition: transform .18s ease-out; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #scroll-arrow-btn { transition: none; }
+}

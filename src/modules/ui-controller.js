@@ -1,3 +1,4 @@
+import gsap from 'gsap';
 import { t } from '../i18n/index.js';
 
 export class UIController {
@@ -31,6 +32,12 @@ export class UIController {
   init() {
     this.setupEventListeners();
     this.renderYearNav();
+    const arrow = this.elements.scrollArrowBtn;
+    if (arrow && !this.scrollEngine.reduceMotion && arrow.clientHeight && window.scrollY <= 20) {
+      this.arrowTween = gsap.to(arrow.querySelector('svg'), {
+        y: 4, duration: .9, ease: 'sine.inOut', yoyo: true, repeat: 3, clearProps: 'transform'
+      });
+    }
   }
 
   renderYearNav() {
@@ -105,6 +112,7 @@ export class UIController {
   }
 
   updateActiveSectionUI(index, era) {
+    const changed = this.activeEraIndex !== index;
     this.activeEraIndex = index;
     const currentEra = era || this.eras[index];
 
@@ -122,6 +130,13 @@ export class UIController {
       }
     }
 
+    if (changed && !this.scrollEngine.reduceMotion) {
+      this.eraTween?.kill();
+      this.eraTween = gsap.fromTo(this.elements.eraOverlayBtn,
+        { opacity: .4, y: 5 },
+        { opacity: 1, y: 0, duration: .26, ease: 'power2.out', clearProps: 'transform,opacity' }
+      );
+    }
     this.setScrollArrowVisible(index === 0 && window.scrollY <= 20);
   }
 
@@ -144,7 +159,6 @@ export class UIController {
     // Pause Lenis so the modal's own scroll container gets the wheel events
     // (Lenis would otherwise keep scrolling the locked page underneath).
     this.scrollEngine?.stop?.();
-    modal.scrollTop = 0;
 
     this.renderModalContent(era);
 
@@ -153,6 +167,13 @@ export class UIController {
     this.previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     modal.showModal();
+    modal.scrollTop = 0;
+    if (!this.scrollEngine.reduceMotion) {
+      this.dialogTween = gsap.fromTo(modal.firstElementChild,
+        { opacity: 0, scale: .985 },
+        { opacity: 1, scale: 1, duration: .25, ease: 'power2.out', clearProps: 'transform,opacity' }
+      );
+    }
     this.elements.modalClose?.focus({ preventScroll: true });
   }
 
@@ -226,6 +247,7 @@ export class UIController {
 
   closeModal() {
     if (this.elements.modal && this.isModalOpen) {
+      this.dialogTween?.kill();
       this.elements.modal.close();
       this.elements.modal.classList.add('hidden');
       this.elements.modal.classList.remove('flex');
@@ -238,6 +260,8 @@ export class UIController {
   }
 
   destroy() {
+    this.eraTween?.kill();
+    this.arrowTween?.kill();
     this.closeModal();
     if (this.elements.modalClose) {
       this.elements.modalClose.removeEventListener('click', this.eventHandlers.handleModalClose);
