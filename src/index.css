@@ -2,18 +2,16 @@
 
 @theme {
   --color-brand: #f27d26;
+  --color-stage: #000;
+  --color-ink: #050505;
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-serif: 'Cinzel', serif, Georgia;
   --font-mono: 'JetBrains Mono', monospace;
 }
 
 @layer base {
-  :root {
-    --bg-dark: #050505;
-  }
-
   body {
-    background-color: var(--bg-dark);
+    background-color: var(--color-ink);
     color: #f8fafc;
     font-family: var(--font-sans);
     overflow-x: hidden;
@@ -36,10 +34,10 @@
   width: 5px;
 }
 ::-webkit-scrollbar-track {
-  background: #050505;
+  background: var(--color-ink);
 }
 ::-webkit-scrollbar-thumb {
-  background: #f27d26;
+  background: var(--color-brand);
   border-radius: 2px;
 }
 
@@ -62,7 +60,7 @@
   grid-template-columns: 100%;
   grid-template-rows: 3fr min(75.36vw, 41dvh) repeat(3, 1fr);
   color: #f8f6f1;
-  background: #000;
+  background: var(--color-stage);
 }
 
 .stage button {
@@ -220,13 +218,13 @@
   height: var(--marker);
   border-radius: 50%;
   border: 1.5px solid currentColor;
-  background: #000;
+  background: var(--color-stage);
 }
 
 #era-year-nav button[aria-current] { color: var(--color-brand); }
 #era-year-nav button[aria-current]::before {
   background: currentColor;
-  box-shadow: inset 0 0 0 2px black, 0 0 0 1px currentColor;
+  box-shadow: inset 0 0 0 2px var(--color-stage), 0 0 0 1px currentColor;
 }
 
 @media (hover: hover) {

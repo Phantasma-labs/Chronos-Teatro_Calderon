@@ -192,7 +192,7 @@ export class UIController {
       <div class="space-y-6 text-slate-200">
         <div class="border-b border-white/10 pb-4">
           <div class="flex items-center gap-3 mb-2">
-            <span class="px-3 py-1 rounded-full text-[10px] uppercase font-mono font-bold tracking-widest bg-[#f27d26]/10 border border-[#f27d26]/30 text-[#f27d26]">
+            <span class="px-3 py-1 rounded-full text-[10px] uppercase font-mono font-bold tracking-widest bg-brand/10 border border-brand/30 text-brand">
               ${t(era.badgeKey)}
             </span>
             <span class="text-xs font-mono text-white/50">${era.yearDisplay}</span>
