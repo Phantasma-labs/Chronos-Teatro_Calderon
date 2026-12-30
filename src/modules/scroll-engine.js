@@ -201,7 +201,10 @@ export class ScrollEngine {
       this.rafTick = null;
     }
 
-    ScrollTrigger.getAll().forEach((trigger) => trigger.kill());
+    this.storyScrollTrigger?.kill();
+    this.storyScrollTrigger = null;
+    this.renderer = null;
+    this.onSectionChange = null;
     this.storySections = [];
     this.storyContainer = null;
     this.progressBar = null;

@@ -146,7 +146,30 @@ export class FrameStripRenderer {
     picture.appendChild(source);
     picture.appendChild(img);
     this.container.appendChild(picture);
-    return { picture, source, img };
+    const layer = { picture, source, img };
+    img.onload = () => {
+      if (img.naturalWidth) this.lastGoodUrl = img.currentSrc || img.src;
+    };
+    img.onerror = () => this.recoverLayer(layer);
+    return layer;
+  }
+
+  recoverLayer(layer) {
+    const { img, source } = layer;
+    // A failed <source> otherwise keeps overriding the fallback img.src.
+    if (!layer.fallbacks) {
+      const failed = img.currentSrc || img.src;
+      const desktop = this.sources[layer.index];
+      const alternate = this.mobileSources[layer.index];
+      const neighbour = this.sources[layer.index > 0 ? layer.index - 1 : 1];
+      layer.fallbacks = [...new Set([this.lastGoodUrl, alternate, desktop, neighbour])]
+        .filter(url => url && new URL(url, document.baseURI).href !== failed);
+      source.removeAttribute('srcset');
+      img.removeAttribute('srcset');
+    }
+    const fallback = layer.fallbacks.shift();
+    if (fallback) img.src = fallback;
+    else img.style.visibility = 'hidden';
   }
 
   /**
@@ -194,6 +217,9 @@ export class FrameStripRenderer {
   setSource(layer, index, key) {
     if (this[key] === index) return;
     this[key] = index;
+    layer.index = index;
+    layer.fallbacks = null;
+    layer.img.style.visibility = '';
     const src = this.sources[index];
     const mobile = this.mobileSources[index];
     const small = this.smallMobileSources[index];
@@ -291,6 +317,10 @@ export class FrameStripRenderer {
   }
 
   destroy() {
+    for (const layer of [this.front, this.back]) {
+      if (layer) layer.img.onload = layer.img.onerror = null;
+    }
+    this.lastGoodUrl = null;
     if (this.front?.picture?.parentNode) this.front.picture.parentNode.removeChild(this.front.picture);
     if (this.back?.picture?.parentNode) this.back.picture.parentNode.removeChild(this.back.picture);
     this.front = null;

@@ -48,7 +48,11 @@ const handleLanguageChange = () => {
   languageToggle?.refresh();
 };
 
+const lifecycle = new AbortController();
+
 const cleanupApp = () => {
+  lifecycle.abort();
+  delete window.__chronosDebug;
   if (unsubscribeLanguage) {
     unsubscribeLanguage();
     unsubscribeLanguage = null;
@@ -135,14 +139,14 @@ document.addEventListener('DOMContentLoaded', () => {
   // first paint doesn't pull ~4MB of frames on a mobile connection.
   const enableHeroPreload = () => heroRenderer?.enablePreload();
   ['wheel', 'touchstart', 'scroll'].forEach((type) => {
-    window.addEventListener(type, enableHeroPreload, { once: true, passive: true });
+    window.addEventListener(type, enableHeroPreload, { once: true, passive: true, signal: lifecycle.signal });
   });
 
   // A cached page resumes with its renderer, listeners and scroll position intact.
   window.addEventListener('pagehide', (event) => {
     if (!event.persisted) cleanupApp();
-  });
+  }, { signal: lifecycle.signal });
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) scrollEngine?.storyScrollTrigger?.refresh();
-  });
+  }, { signal: lifecycle.signal });
 });

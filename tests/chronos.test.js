@@ -113,3 +113,25 @@ test('preloads follow travel direction, bound concurrency and reuse tier-specifi
   strip.destroy();
   assert.equal(strip.warmed.size, 0);
 });
+
+test('image failure uses a known good frame, stops retrying and resumes on scrub', t => {
+  const strip = renderer();
+  const original = globalThis.document;
+  t.after(() => { globalThis.document = original; });
+  globalThis.document = { baseURI: 'https://example.org/' };
+  strip.updateScrollState(0.5);
+  const layer = strip.front;
+  layer.img.removeAttribute = layer.source.removeAttribute = () => {};
+  layer.img.currentSrc = 'https://example.org/middle';
+  strip.lastGoodUrl = 'https://example.org/last';
+  strip.recoverLayer(layer);
+  assert.equal(layer.img.src, strip.lastGoodUrl);
+  strip.recoverLayer(layer);
+  strip.recoverLayer(layer);
+  assert.equal(layer.img.style.visibility, 'hidden');
+  strip.updateScrollState(1);
+  assert.equal(layer.img.src, 'first');
+  assert.equal(layer.img.style.visibility, '');
+  strip.destroy();
+  assert.equal(layer.img.onerror, null);
+});
