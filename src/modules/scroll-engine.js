@@ -1,3 +1,4 @@
+import { storyProgress } from './story-progress.js';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -67,19 +68,12 @@ export class ScrollEngine {
       end: 'bottom bottom',
       scrub: true,
       onUpdate: (self) => {
-        const progress = self.progress;
-        const rawIndex = progress * (totalSections - 1);
-        const activeIdx = Math.floor(rawIndex);
-        const inEraProgress = rawIndex - activeIdx;
-        const clampedIdx = Math.min(activeIdx, totalSections - 1);
+        const { progress, index } = storyProgress(self.progress, totalSections);
+        this.renderer?.updateScrollState(progress);
 
-        if (this.renderer) {
-          this.renderer.updateScrollState(progress, clampedIdx, inEraProgress);
-        }
-
-        if (clampedIdx !== this.currentSectionIndex) {
-          this.currentSectionIndex = clampedIdx;
-          this.handleSectionChange(clampedIdx);
+        if (index !== this.currentSectionIndex) {
+          this.currentSectionIndex = index;
+          this.handleSectionChange(index);
         }
 
         if (this.progressBar) {
@@ -98,43 +92,20 @@ export class ScrollEngine {
     }
   }
 
-  /**
-   * Jump straight to the scroll position whose ScrollTrigger progress equals
-   * `index / (totalSections - 1)`.
-   *
-   * The hero visual is progress-driven (every scroll offset maps to an
-   * exact frame) and the active section is `floor(progress * (n-1))`, but the
-   * story sections are taller than one viewport (220vh each). Aligning a
-   * section's top edge with the viewport top therefore does NOT land on the
-   * correct progress — clicking "1914" used to stop at progress ≈ 0.22 and
-   * leave the first dot active. We use ScrollTrigger's own start/end geometry
-   * instead so the dot fills AND the hero shows the right era's frame.
-   *
-   * @param {number} index era/section index to jump to
-   */
+  // ScrollTrigger geometry keeps the selected marker aligned with its frame.
+  // Section tops differ from these offsets because each section spans 220vh.
   scrollToSection(index) {
     const last = this.eras.length - 1;
     const idx = Math.min(Math.max(index, 0), last);
 
     if (!this.storySections[idx]) return;
 
-    const target = this.getProgressScrollPosition(last > 0 ? idx / last : 0);
-    if (target !== null) {
-      // Nudge a single pixel past the boundary so floating-point rounding at
-      // an exact era boundary can never leave activeIdx one era behind. The
-      // Present dot (idx 0) must land exactly on progress=0 (the trigger
-      // start) — scrolling to literal 0 would put us BEFORE the trigger and
-      // yield negative progress, unfilling every dot.
-      const y = idx === 0
-        ? target
-        : Math.min(target + 1, this.storyScrollTrigger?.end ?? target);
-
+    const y = this.getProgressScrollPosition(last > 0 ? idx / last : 0);
+    if (y !== null) {
       if (this.lenis) {
         this.lenis.scrollTo(y, {
           duration: 1.2,
-          // Lenis' eased animation can stop a pixel or two short of the exact
-          // boundary (which would keep the previous dot active). Snap the
-          // final position deterministically to land exactly on the era.
+          // Snap to the exact frame after easing.
           onComplete: () => {
             window.scrollTo(0, y);
             ScrollTrigger.update();

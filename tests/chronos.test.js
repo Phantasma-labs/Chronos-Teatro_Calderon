@@ -1,3 +1,4 @@
+import { storyProgress } from '../src/modules/story-progress.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -134,4 +135,21 @@ test('image failure uses a known good frame, stops retrying and resumes on scrub
   assert.equal(layer.img.style.visibility, '');
   strip.destroy();
   assert.equal(layer.img.onerror, null);
+});
+
+test('each marker keeps its exact frame and owns the nearest part of the story', () => {
+  for (let index = 0; index < 5; index++) {
+    const progress = index / 4;
+    assert.deepEqual(storyProgress(progress, 5), { progress, index });
+    assert.equal(storyProgress(progress - 0.01, 5).index, index);
+    assert.equal(storyProgress(progress + 0.01, 5).index, index);
+  }
+});
+
+test('the last image holds through the final 5% in either direction', () => {
+  for (const scroll of [0.95, 0.97, 1, 0.96]) {
+    assert.deepEqual(storyProgress(scroll, 5), { progress: 1, index: 4 });
+  }
+  assert.ok(storyProgress(0.94, 5).progress < 1);
+  assert.deepEqual(storyProgress(0.5, 1), { progress: 0, index: 0 });
 });
