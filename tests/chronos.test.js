@@ -55,6 +55,7 @@ test('preloads match the final frame of all three generated tiers', () => {
 function renderer() {
   const layer = () => ({ img: { style: {} }, source: {} });
   return Object.assign(Object.create(FrameStripRenderer.prototype), {
+    preloading: new Map(), warmed: new Set(), queue: [], direction: -1,
     container: {}, count: 3, reverse: true, currentLo: -1,
     sources: ['first', 'middle', 'last'], mobileSources: [], smallMobileSources: [],
     front: layer(), back: layer()
@@ -79,4 +80,36 @@ test('English and Spanish have matching translation keys', () => {
     : Object.entries(value).flatMap(([key, child]) => keys(child, prefix + '.' + key)).sort();
   const locale = lang => JSON.parse(readFileSync('src/i18n/locales/' + lang + '.json', 'utf8'));
   assert.deepEqual(keys(locale('es')), keys(locale('en')));
+});
+
+test('preloads follow travel direction, bound concurrency and reuse tier-specific URLs', t => {
+  const strip = renderer();
+  const requests = [];
+  const original = globalThis.Image;
+  t.after(() => { globalThis.Image = original; });
+  globalThis.Image = class {
+    set src(url) { requests.push(url); }
+  };
+  const urls = Array.from({ length: 122 }, (_, i) => 'desktop-' + i);
+  strip.selectStrip = () => urls;
+  strip.preloadAround(60);
+  assert.equal(requests[0], 'desktop-59');
+  assert.equal(requests.length, 6);
+  const complete = () => {
+    while (strip.preloading.size) strip.preloading.values().next().value.onload({ type: 'load' });
+  };
+  complete();
+  assert.equal(requests.length, 36);
+  strip.preloadAround(60);
+  assert.equal(requests.length, 36);
+  strip.direction = 1;
+  strip.selectStrip = () => urls.map(url => 'mobile-' + url);
+  strip.preloadAround(60);
+  assert.equal(requests[36], 'mobile-desktop-62');
+  complete();
+  strip.preloadAround(100);
+  complete();
+  assert.equal(strip.warmed.size, 72);
+  strip.destroy();
+  assert.equal(strip.warmed.size, 0);
 });

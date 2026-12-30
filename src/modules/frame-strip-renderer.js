@@ -87,7 +87,11 @@ export class FrameStripRenderer {
     this.frontIndex = -1;
     this.backIndex = -1;
     this.currentLo = -1;
-    this.preloading = new Set();
+    this.direction = reverse ? -1 : 1;
+    this.preloading = new Map();
+    this.warmed = new Set();
+    this.queue = [];
+    this.onResize = () => this.preloadAround(this.currentLo);
     // Preload stays off until the user's first scroll/touch (main.js wires
     // enablePreload) so page load doesn't pull the whole preload window.
     this.preloadingEnabled = false;
@@ -164,6 +168,7 @@ export class FrameStripRenderer {
     const frac = position - lo;
 
     if (lo !== this.currentLo) {
+      if (this.currentLo >= 0) this.direction = Math.sign(lo - this.currentLo);
       this.currentLo = lo;
       this.setSource(this.front, lo, 'frontIndex');
       this.setSource(this.back, hi, 'backIndex');
@@ -182,6 +187,7 @@ export class FrameStripRenderer {
   enablePreload() {
     if (this.preloadingEnabled || !this.container || this.count < 1) return;
     this.preloadingEnabled = true;
+    window.addEventListener('resize', this.onResize);
     this.preloadAround(this.currentLo);
   }
 
@@ -215,19 +221,39 @@ export class FrameStripRenderer {
    * preload bytes are never wasted on a tier the viewport won't use.
    */
   preloadAround(center) {
-    const start = Math.max(0, center - PRELOAD_BACK);
-    const end = Math.min(this.count - 1, center + PRELOAD_FRONT);
-    const srcList = this.selectStrip();
+    const strip = this.selectStrip();
+    this.queue = [];
+    // The two visible frames already have high-priority requests.
+    for (let distance = 1; distance <= PRELOAD_FRONT; distance++) {
+      for (const sign of [this.direction, -this.direction]) {
+        if (sign !== this.direction && distance > PRELOAD_BACK) continue;
+        const index = sign < 0 ? center - distance : center + 1 + distance;
+        const url = strip[index];
+        if (url && !this.warmed.has(url) && !this.preloading.has(url)) this.queue.push(url);
+      }
+    }
+    this.drainQueue();
+  }
 
-    for (let i = start; i <= end; i += 1) {
-      if (this.preloading.has(i)) continue;
-      this.preloading.add(i);
+  drainQueue() {
+    while (this.queue.length && this.preloading.size < 6) {
+      const url = this.queue.shift();
       const img = new Image();
+      this.preloading.set(url, img);
       img.decoding = 'async';
-      const done = () => this.preloading.delete(i);
-      img.addEventListener('load', done, { once: true });
-      img.addEventListener('error', done, { once: true });
-      img.src = srcList[i];
+      img.fetchPriority = 'low';
+      img.onload = img.onerror = (event) => {
+        this.preloading.delete(url);
+        if (event.type === 'load') {
+          this.warmed.add(url);
+          // Remember URLs only. Leave eviction of decoded pixels to the browser.
+          if (this.warmed.size > 2 * (PRELOAD_FRONT + PRELOAD_BACK)) {
+            this.warmed.delete(this.warmed.values().next().value);
+          }
+        }
+        this.drainQueue();
+      };
+      img.src = url;
     }
   }
 
@@ -261,7 +287,7 @@ export class FrameStripRenderer {
     for (const { w, list } of candidates) {
       if (list.length && w >= renderedW) return list;
     }
-    return candidates[candidates.length - 1].list;
+    return candidates.reverse().find(({ list }) => list.length)?.list ?? this.sources;
   }
 
   destroy() {
@@ -273,7 +299,11 @@ export class FrameStripRenderer {
     this.mobileSources = [];
     this.smallMobileSources = [];
     this.count = 0;
+    if (this.preloadingEnabled) window.removeEventListener('resize', this.onResize);
+    for (const img of this.preloading.values()) img.onload = img.onerror = null;
     this.preloading.clear();
+    this.warmed.clear();
+    this.queue = [];
     this.container = null;
   }
 }
