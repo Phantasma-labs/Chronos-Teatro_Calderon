@@ -146,8 +146,8 @@
 
   #era-overlay-year { font-size: clamp(38px, 4.45vw, 96px); }
   #era-overlay-year::after { margin: .44em 0 .5em; }
-  #era-overlay-title { font-size: max(17px, 2.05vw); }
-  :lang(es) #era-overlay-title { font-size: max(15px, 1.7vw); }
+  #era-overlay-title { font-size: max(17px, 2vw); letter-spacing: .025em; }
+  :lang(es) #era-overlay-title { font-size: max(14px, 1.5vw); }
 
   #chronicle-btn {
     grid-area: 2 / 1;
