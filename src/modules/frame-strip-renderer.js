@@ -170,7 +170,8 @@ export class FrameStripRenderer {
       if (this.preloadingEnabled) this.preloadAround(lo);
     }
 
-    this.front.img.style.opacity = String(1 - frac);
+    // The second picture composites over this opaque base.
+    this.front.img.style.opacity = '1';
     this.back.img.style.opacity = String(frac);
   }
 
