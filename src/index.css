@@ -166,3 +166,100 @@
   #era-overlay-year::after { margin: 3dvh 0; }
   #chronicle-btn { margin-top: 2dvh; }
 }
+
+/* The line starts and ends at the centers of the first and last tap targets. */
+#side-rail {
+  --marker: clamp(12px, 3.85vw, 18px);
+  grid-area: 4 / 1;
+  position: relative;
+  align-self: center;
+  margin-inline: 10vw;
+  height: 50px;
+}
+
+.timeline-track {
+  position: absolute;
+  top: 11px;
+  width: 100%;
+  height: 1px;
+  background: #aaa;
+}
+
+#scroll-progress-bar {
+  height: 100%;
+  background: var(--color-brand);
+  transform-origin: top left;
+  transform: scaleX(var(--progress, 0));
+}
+
+#era-year-nav {
+  position: absolute;
+  inset: 0 -24px;
+  display: flex;
+  justify-content: space-between;
+  font-size: clamp(14px, 4.2vw, 20px);
+  font-weight: 600;
+  letter-spacing: .04em;
+}
+
+#era-year-nav button {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-direction: column;
+  gap: 9px;
+  width: 48px;
+  color: #cdcdcd;
+  padding-top: calc(11.5px - var(--marker) / 2);
+}
+
+#era-year-nav button::before {
+  content: '';
+  flex-shrink: 0;
+  width: var(--marker);
+  height: var(--marker);
+  border-radius: 50%;
+  border: 1.5px solid currentColor;
+  background: #000;
+}
+
+#era-year-nav button[aria-current] { color: var(--color-brand); }
+#era-year-nav button[aria-current]::before {
+  background: currentColor;
+  box-shadow: inset 0 0 0 2px black, 0 0 0 1px currentColor;
+}
+
+@media (hover: hover) {
+  #era-year-nav button:hover { color: var(--color-brand); }
+  #era-year-nav button:hover::before { transform: scale(1.12); }
+}
+
+@media (orientation: landscape) {
+  #side-rail {
+    --marker: clamp(10px, 1.18vw, 22px);
+    grid-area: 1 / 3 / -1 / -1;
+    align-self: stretch;
+    height: auto;
+    margin: 12.5dvh 2.7vw 12.5dvh 0;
+  }
+
+  .timeline-track {
+    inset: 0 0 0 auto;
+    width: 1px;
+    height: 100%;
+  }
+
+  #scroll-progress-bar { transform: scaleY(var(--progress, 0)); }
+  #era-year-nav {
+    inset: -22px calc(.5px - var(--marker) / 2) -22px 0;
+    flex-direction: column;
+    font-size: clamp(14px, 1.56vw, 32px);
+  }
+
+  #era-year-nav button {
+    flex-direction: row-reverse;
+    padding: 0;
+    width: 100%;
+    gap: 1.2vw;
+  }
+}

@@ -34,11 +34,6 @@ export class UIController {
     this.renderYearNav();
   }
 
-  /**
-   * Minimal right-side year rail: dash + year per era. Renders once from
-   * ERAS_DATA; active state is applied in updateActiveSectionUI (active year
-   * scales up / brightens, dash ignites orange).
-   */
   renderYearNav() {
     const nav = this.elements.yearNav;
     if (!nav) return;
@@ -55,11 +50,7 @@ export class UIController {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.setAttribute('aria-label', `${era.yearDisplay} — ${t(era.titleKey)}`);
-      btn.className = 'group cursor-pointer py-0.5 select-none';
-      btn.innerHTML = `
-        <span class="nav-year font-mono text-sm tracking-wider text-white/55 group-hover:text-white/85 transition-all duration-300">${era.yearDisplay}</span>
-      `;
-
+      btn.textContent = era.yearDisplay;
       const onClick = () => this.scrollEngine?.scrollToSection(idx);
       btn.addEventListener('click', onClick);
 
@@ -119,22 +110,8 @@ export class UIController {
     const currentEra = era || this.eras[index];
 
     this.yearNavButtons.forEach(({ btn }, idx) => {
-      const year = btn.querySelector('.nav-year');
-      if (!year) return;
-
-      if (idx === index) {
-        btn.setAttribute('aria-current', 'true');
-        // Active era: slightly bigger, tinted brand orange (inline style so
-        // the group-hover class can't override it).
-        year.classList.remove('text-sm', 'text-white/55');
-        year.classList.add('text-base');
-        year.style.color = '#f27d26';
-      } else {
-        btn.removeAttribute('aria-current');
-        year.classList.add('text-sm', 'text-white/55');
-        year.classList.remove('text-base');
-        year.style.color = '';
-      }
+      if (idx === index) btn.setAttribute('aria-current', 'true');
+      else btn.removeAttribute('aria-current');
     });
 
     if (currentEra) {

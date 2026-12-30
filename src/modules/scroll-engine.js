@@ -83,7 +83,7 @@ export class ScrollEngine {
         }
 
         if (this.progressBar) {
-          this.progressBar.style.transform = `scaleX(${progress})`;
+          this.progressBar.style.setProperty('--progress', progress);
         }
       }
     });
