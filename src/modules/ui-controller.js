@@ -83,12 +83,16 @@ export class UIController {
     this.eventHandlers.handleScroll = () => {
       this.setScrollArrowVisible(window.scrollY <= 20);
     };
-    this.eventHandlers.handleKeydown = (event) => {
-      if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return;
-
-      if (event.key.toLowerCase() === 'escape' && this.isModalOpen) {
-        this.closeModal();
+    this.eventHandlers.handleDialogKey = (event) => {
+      // The chronicle has one interactive control. Keep Tab and Shift+Tab on it.
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        this.elements.modalClose?.focus({ preventScroll: true });
       }
+    };
+    this.eventHandlers.handleCancel = (event) => {
+      event.preventDefault();
+      this.closeModal();
     };
 
     if (this.elements.modalClose) {
@@ -104,7 +108,8 @@ export class UIController {
       this.elements.eraOverlayBtn.addEventListener('click', this.eventHandlers.handleEraOverlayClick);
     }
     window.addEventListener('scroll', this.eventHandlers.handleScroll, { passive: true });
-    window.addEventListener('keydown', this.eventHandlers.handleKeydown);
+    this.elements.modal?.addEventListener('keydown', this.eventHandlers.handleDialogKey);
+    this.elements.modal?.addEventListener('cancel', this.eventHandlers.handleCancel);
   }
 
   updateActiveSectionUI(index, era) {
@@ -154,9 +159,11 @@ export class UIController {
    */
   setScrollArrowVisible(visible) {
     if (!this.elements.scrollArrowBtn) return;
+    this.elements.scrollArrowBtn.inert = !visible;
     this.elements.scrollArrowBtn.classList.toggle('opacity-0', !visible);
     this.elements.scrollArrowBtn.classList.toggle('pointer-events-none', !visible);
     if (this.elements.languageToggle) {
+      this.elements.languageToggle.classList.toggle('invisible', visible);
       this.elements.languageToggle.classList.toggle('opacity-0', visible);
       this.elements.languageToggle.classList.toggle('pointer-events-none', visible);
     }
@@ -168,6 +175,8 @@ export class UIController {
 
     if (!modal || !this.elements.modalBody) return;
 
+    if (this.isModalOpen) return;
+    this.returnFocus = document.activeElement;
     this.isModalOpen = true;
     // Pause Lenis so the modal's own scroll container gets the wheel events
     // (Lenis would otherwise keep scrolling the locked page underneath).
@@ -178,7 +187,10 @@ export class UIController {
 
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    this.previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    modal.showModal();
+    this.elements.modalClose?.focus({ preventScroll: true });
   }
 
   /**
@@ -201,7 +213,7 @@ export class UIController {
             </span>
             <span class="text-xs font-mono text-white/50">${era.yearDisplay}</span>
           </div>
-          <h2 class="text-2xl md:text-3xl font-serif font-bold text-white">${t(era.titleKey)}</h2>
+          <h2 id="chronicle-title" class="text-2xl md:text-3xl font-serif font-bold text-white">${t(era.titleKey)}</h2>
           <p class="text-white/60 text-sm font-sans mt-1">${t(era.subtitleKey)}</p>
         </div>
 
@@ -250,16 +262,20 @@ export class UIController {
   }
 
   closeModal() {
-    if (this.elements.modal) {
+    if (this.elements.modal && this.isModalOpen) {
+      this.elements.modal.close();
       this.elements.modal.classList.add('hidden');
       this.elements.modal.classList.remove('flex');
-      document.body.style.overflow = '';
+      document.body.style.overflow = this.previousOverflow;
+      this.returnFocus?.focus({ preventScroll: true });
+      this.returnFocus = null;
       this.isModalOpen = false;
       this.scrollEngine?.start?.();
     }
   }
 
   destroy() {
+    this.closeModal();
     if (this.elements.modalClose) {
       this.elements.modalClose.removeEventListener('click', this.eventHandlers.handleModalClose);
     }
@@ -278,6 +294,7 @@ export class UIController {
     this.yearNavButtons = [];
 
     window.removeEventListener('scroll', this.eventHandlers.handleScroll);
-    window.removeEventListener('keydown', this.eventHandlers.handleKeydown);
+    this.elements.modal?.removeEventListener('keydown', this.eventHandlers.handleDialogKey);
+    this.elements.modal?.removeEventListener('cancel', this.eventHandlers.handleCancel);
   }
 }
