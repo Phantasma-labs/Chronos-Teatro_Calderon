@@ -138,6 +138,11 @@ document.addEventListener('DOMContentLoaded', () => {
     window.addEventListener(type, enableHeroPreload, { once: true, passive: true });
   });
 
-  window.addEventListener('beforeunload', cleanupApp);
-  window.addEventListener('pagehide', cleanupApp);
+  // A cached page resumes with its renderer, listeners and scroll position intact.
+  window.addEventListener('pagehide', (event) => {
+    if (!event.persisted) cleanupApp();
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) scrollEngine?.storyScrollTrigger?.refresh();
+  });
 });
