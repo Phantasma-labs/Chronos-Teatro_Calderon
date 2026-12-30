@@ -23,10 +23,11 @@ Chronos is an interactive scrollytelling experience that explores five historica
 
 ## Development
 
-Install dependencies:
+Use Node.js 24 or newer for the test runner. The verification workflow runs on pushes and pull requests.
 
 ```bash
-npm install
+npm ci
+npm test
 # No ffmpeg needed to build or deploy — the frame strip is committed to git.
 # ffmpeg + ffprobe are only required to REGENERATE the strip from the source video.
 # Ubuntu: sudo apt install ffmpeg
