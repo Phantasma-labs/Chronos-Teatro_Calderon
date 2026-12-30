@@ -114,7 +114,8 @@ document.addEventListener('DOMContentLoaded', () => {
     scrollEngine
   });
 
-  uiController.updateActiveSectionUI(0, ERAS_DATA[0]);
+  // ScrollTrigger may already have resolved a restored position during construction.
+  uiController.updateActiveSectionUI(scrollEngine.currentSectionIndex);
 
   // Language-change orchestration: subscribe once, re-apply everything.
   unsubscribeLanguage = onLanguageChange(handleLanguageChange);
