@@ -8,7 +8,8 @@ Chronos is an interactive scrollytelling experience that explores five historica
 - Build-time frame extraction — no video decoding in the browser while scrolling (the Apple / NYT scrollytelling pattern)
 - Instant response: scrub response is a plain two-layer image-opacity crossfade
 - Scroll-driven storytelling with a scrubbable hero visual and era navigation
-- Responsive timeline UI and era navigation
+- Connected timeline with five selectable years, vertical in landscape and horizontal in portrait
+- English and Spanish with saved language preference and keyboard-accessible chronicles
 - Lightweight, modular vanilla JavaScript architecture
 - Tailwind CSS v4 styling and Vite-based development workflow
 
@@ -33,7 +34,7 @@ npm test
 # Ubuntu: sudo apt install ffmpeg
 ```
 
-Start the development server:
+Start the development server at http://127.0.0.1:3000.
 
 ```bash
 npm run dev
@@ -92,7 +93,7 @@ STEP=4 WIDTH=1242 QUALITY=80 FORMAT=webp npm run extract-frames
 - `FORMAT` — `webp` (default) or `jpg`
 
 > Direction note: the source video is chronological (1832 → Present), while the
-> story sections read reverse-chronological (Present → 1832). The renderer walks
+> story sections read reverse-chronological (1993 → 1832). The renderer walks
 > the strip backwards by default (`reverse: true`) so the visuals match the
 > narrative — scroll down = travel back in time.
 
@@ -106,9 +107,12 @@ STEP=4 WIDTH=1242 QUALITY=80 FORMAT=webp npm run extract-frames
 - scripts/extract-frames.mjs — build-time ffmpeg frame extraction (idempotent)
 - src/index.css — Tailwind entry and theme definitions
 
-## Notes
+## Checking the experience
 
-Recent updates focused on replacing the video/canvas hero with a build-time
-frame-strip scrubbing renderer, removing the audio subsystem, improving lifecycle
-cleanup to reduce memory-leak risk, and aligning the project with Tailwind v4 and
-modern Vite conventions.
+- Check portrait and landscape in both languages. Keep the whole photograph visible and the year markers connected.
+- Select each year from 1993 to 1832. The nearest marker becomes active while scrolling. The last 5% holds the 1832 image.
+- Open the chronicle from the heading or the link. Tab stays in the dialog and Escape returns focus to the opener.
+- With reduced motion enabled, navigation jumps directly and skips the entrance animations.
+- When changing the grid, update `src/modules/frame-sizes.js` for the responsive preloads.
+
+The standalone review in `review-chronos.html` and the compression samples in `.tmp-qtest/` are reference material outside the production site.
