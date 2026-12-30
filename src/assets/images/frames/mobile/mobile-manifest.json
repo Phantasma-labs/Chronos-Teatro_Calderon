@@ -1,5 +1,7 @@
 {
   "width": 768,
   "count": 122,
-  "format": "webp"
+  "format": "webp",
+  "quality": 4,
+  "filter": "scale=768:-2:flags=lanczos,unsharp=5:5:0.17:3:3:0"
 }
