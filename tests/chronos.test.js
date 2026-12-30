@@ -1,0 +1,82 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { runInNewContext } from 'node:vm';
+import { heroPreloads, readFrameMetadata } from '../scripts/frame-metadata.mjs';
+
+// Stand in for Vite's image URL imports without decoding 366 images in Node.
+registerHooks({
+  load(url, context, nextLoad) {
+    if (/\.(webp|jpe?g)$/.test(url)) {
+      return { shortCircuit: true, format: 'module', source: 'export default ' + JSON.stringify(url) };
+    }
+    return nextLoad(url, context);
+  }
+});
+const { FrameStripRenderer } = await import('../src/modules/frame-strip-renderer.js');
+const { FRAME_SOURCES, FRAME_SOURCES_MOBILE, FRAME_SOURCES_MOBILE_SMALL } =
+  await import('../src/data/frame-sources.js');
+
+const html = readFileSync('index.html', 'utf8');
+const startup = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+
+for (const [saved, languages, expected] of [
+  ['en', ['es-MX'], 'en'],
+  ['es', ['en-US'], 'es'],
+  [null, ['fr', 'es', 'en'], 'es'],
+  ['invalid', ['fr'], 'en']
+]) {
+  test(`startup language with saved=${saved} and browser=${languages}`, () => {
+    const page = {
+      window: {},
+      document: { documentElement: {}, querySelectorAll: () => [] },
+      localStorage: { getItem: () => saved },
+      navigator: { languages }
+    };
+    runInNewContext(startup, page);
+    assert.equal(page.window.__chronosLang, expected);
+    assert.equal(page.document.documentElement.lang, expected);
+  });
+}
+
+test('preloads match the final frame of all three generated tiers', () => {
+  const meta = readFrameMetadata('src/data/frame-sources.js');
+  const links = heroPreloads(meta);
+  for (const tier of [FRAME_SOURCES, FRAME_SOURCES_MOBILE, FRAME_SOURCES_MOBILE_SMALL]) {
+    assert.equal(tier.length, meta.count);
+    assert.ok(links.includes(tier.at(-1).slice(tier.at(-1).indexOf('/src/assets/'))));
+  }
+  assert.match(links, /media="\(width > 768px\)"/);
+  assert.match(links, /media="\(max-width: 768px\)"/);
+  assert.match(heroPreloads({ ...meta, count: 4, ext: 'jpg' }), /frame-0003\.jpg/);
+});
+
+function renderer() {
+  const layer = () => ({ img: { style: {} }, source: {} });
+  return Object.assign(Object.create(FrameStripRenderer.prototype), {
+    container: {}, count: 3, reverse: true, currentLo: -1,
+    sources: ['first', 'middle', 'last'], mobileSources: [], smallMobileSources: [],
+    front: layer(), back: layer()
+  });
+}
+
+test('reversed scrub clamps endpoints and keeps the base opaque at mid-fade', () => {
+  const strip = renderer();
+  strip.updateScrollState(-1);
+  assert.equal(strip.front.img.src, 'last');
+  strip.updateScrollState(0.25);
+  assert.equal(strip.front.img.src, 'middle');
+  assert.equal(strip.back.img.src, 'last');
+  assert.equal(strip.front.img.style.opacity, '1');
+  assert.equal(strip.back.img.style.opacity, '0.5');
+  strip.updateScrollState(2);
+  assert.equal(strip.front.img.src, 'first');
+});
+
+test('English and Spanish have matching translation keys', () => {
+  const keys = (value, prefix = '') => typeof value === 'string' ? [prefix]
+    : Object.entries(value).flatMap(([key, child]) => keys(child, prefix + '.' + key)).sort();
+  const locale = lang => JSON.parse(readFileSync('src/i18n/locales/' + lang + '.json', 'utf8'));
+  assert.deepEqual(keys(locale('es')), keys(locale('en')));
+});
