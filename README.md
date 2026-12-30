@@ -7,7 +7,7 @@ Chronos is an interactive scrollytelling experience that explores five historica
 - Immersive full-screen **frame-accurate scrubbing**: every scroll position maps to an exact frame index of the rendered cinematic sequence
 - Build-time frame extraction — no video decoding in the browser while scrolling (the Apple / NYT scrollytelling pattern)
 - Instant response: scrub response is a plain two-layer image-opacity crossfade
-- Scroll-driven storytelling with a scrubbable hero visual and era navigation
+- Native wheel and two-finger scrolling with Lenis easing for year jumps
 - Connected timeline with five selectable years, vertical in landscape and horizontal in portrait
 - English and Spanish with saved language preference and keyboard-accessible chronicles
 - Lightweight, modular vanilla JavaScript architecture
