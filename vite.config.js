@@ -55,4 +55,9 @@ function inlineCss() {
 
 export default defineConfig({
   plugins: [tailwindcss(), inlineCss()],
+  build: {
+    assetsInlineLimit(file) {
+      if (file.replaceAll('\\', '/').includes('/assets/images/frames/')) return false;
+    }
+  },
 });
