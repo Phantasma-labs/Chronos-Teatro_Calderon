@@ -21,21 +21,7 @@
 
     <!-- Fonts are self-hosted via @fontsource (imported in src/main.js) — no
          render-blocking Google Fonts request. -->
-    <!-- LCP image preloads: frame-0121 is the first frame the hero renders
-         (reverse strip, Present era). Preloading starts the fetch during HTML
-         parse instead of after the JS bundle loads. The imagesrcset tiers
-         (desktop 1242w / mobile 768w, and 768w / 480w under 768px) mirror the
-         srcset FrameStripRenderer builds, so the preload fetches exactly the
-         size the viewport will render — never a frame larger than displayed.
-         imagesizes = rendered width of the contain-fitted hero (min(100vw,
-         100vh × aspect) = 133vh in a viewport wider than the frame). Vite
-         rewrites these to the hashed output URLs matching frame-sources.js. -->
-    <link rel="preload" as="image" href="/src/assets/images/frames/frame-0121.webp" media="(width > 768px)"
-          imagesrcset="/src/assets/images/frames/frame-0121.webp 1242w, /src/assets/images/frames/mobile/frame-0121.webp 768w"
-          imagesizes="(min-aspect-ratio: 1.327) 133vh, 100vw" fetchpriority="high">
-    <link rel="preload" as="image" href="/src/assets/images/frames/mobile/frame-0121.webp" media="(max-width: 768px)"
-          imagesrcset="/src/assets/images/frames/mobile/frame-0121.webp 768w, /src/assets/images/frames/mobile/small/frame-0121.webp 480w"
-          imagesizes="(min-aspect-ratio: 1.327) 133vh, 100vw" fetchpriority="high">
+    <!-- hero-preloads -->
 
     <link rel="stylesheet" href="/src/index.css" />
   </head>

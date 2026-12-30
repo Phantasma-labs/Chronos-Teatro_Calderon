@@ -74,7 +74,7 @@ video (1832 → Present, chronological) with ffmpeg:
 The generated `frames/` and `src/data/frame-sources.js` are **committed to git**
 (currently 122 frames @ `STEP=4`) so the app can be built and deployed with no
 ffmpeg and no source video. When the source video is absent, the script verifies
-the committed strip is complete and simply skips extraction. The source video
+all three committed tiers are complete and leaves them untouched. With a video, it stages and validates the new files before swapping them in. Previous outputs stay in the ignored `.frame-work/` directory for recovery. The source video
 itself is **not** committed — restore it locally only when you need to
 regenerate the strip (e.g. after changing the tuning or the source footage).
 
@@ -82,13 +82,13 @@ Tune the strip with env vars (then re-run `npm run extract-frames`):
 
 ```bash
 # Only needed locally to regenerate the committed strip (requires source video + ffmpeg)
-STEP=4 WIDTH=1242 QUALITY=5 FORMAT=jpg npm run extract-frames
+STEP=4 WIDTH=1242 QUALITY=80 FORMAT=webp npm run extract-frames
 ```
 
 - `STEP` — keep every Nth source frame (video is 24 fps → 24/STEP fps strip)
 - `WIDTH` — max output width (height follows aspect ratio)
 - `QUALITY` — jpeg q-scale (2=best…31) or webp quality (1…100)
-- `FORMAT` — `jpg` (default) or `webp`
+- `FORMAT` — `webp` (default) or `jpg`
 
 > Direction note: the source video is chronological (1832 → Present), while the
 > story sections read reverse-chronological (Present → 1832). The renderer walks

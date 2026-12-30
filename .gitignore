@@ -12,3 +12,4 @@ coverage/
 # the app can be built and deployed without needing ffmpeg or the source video.
 # Raw video source files must never be committed.
 src/assets/videos/combined.mp4
+.frame-work/

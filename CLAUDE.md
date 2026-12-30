@@ -17,7 +17,7 @@ npm run extract-frames  # Regenerate the frame strip; requires ffmpeg/ffprobe AN
 
 Deploy as a static site to **Cloudflare Pages** (build `npm run build`, output `dist`; `public/robots.txt` is copied in). Assets are root-relative — no `base` path.
 
-There are no tests. Regenerating the strip is tunable via env vars: `STEP=2 WIDTH=1242 QUALITY=5 FORMAT=webp npm run extract-frames` — the committed strip is webp, so always pass `FORMAT=webp` (the script's default is `jpg`; running it bare will transcode the committed webp strip to jpg). `MOBILE_WIDTH=768` (default) and `MOBILE_SMALL_WIDTH=480` (default) control the two responsive mobile tiers. See `scripts/extract-frames.mjs` header. Extraction is manual only — there are no `predev`/`prebuild` hooks.
+Regenerate with the source video and `STEP=4 WIDTH=1242 QUALITY=80 FORMAT=webp npm run extract-frames`. Without the video the command only verifies committed tiers. `MOBILE_WIDTH=768` (default) and `MOBILE_SMALL_WIDTH=480` (default) control the two responsive mobile tiers. See `scripts/extract-frames.mjs` header. Extraction is manual only — there are no `predev`/`prebuild` hooks.
 
 ## Core architecture
 
