@@ -25,6 +25,7 @@
  *   - destroy()
  */
 
+import { frameSizes } from './frame-sizes.js';
 import { FRAME_W, FRAME_H, FRAME_MOBILE_W, FRAME_MOBILE_SMALL_W } from '../data/frame-sources.js';
 
 // Responsive tier widths (px), mirroring the constants extract-frames.mjs
@@ -33,14 +34,8 @@ const DESKTOP_W = FRAME_W;
 const MOBILE_W = FRAME_MOBILE_W;
 const MOBILE_SMALL_W = FRAME_MOBILE_SMALL_W;
 
-// The hero letterboxes the frame with object-fit: contain inside a full-viewport
-// box, so the frame's rendered width is `min(100vw, 100vh × aspect)`. That is
-// expressed exactly as a `sizes` value: in a viewport wider than the frame's
-// aspect ratio the height is the constraint (width = 133vh), otherwise the
-// width is (100vw). This lets the browser pick the correct srcset candidate
-// instead of always assuming 100vw.
 const FRAME_ASPECT = FRAME_W / FRAME_H;
-const FRAME_SIZES = `(min-aspect-ratio: ${FRAME_ASPECT.toFixed(3)}) ${Math.round(FRAME_ASPECT * 100)}vh, 100vw`;
+const FRAME_SIZES = frameSizes(FRAME_ASPECT);
 
 // Frames kept decoded ahead of the playhead to keep fast scrubbing seamless.
 // Generously sized so fast wheel/touch scrubbing rarely hits an uncached frame
@@ -291,8 +286,8 @@ export class FrameStripRenderer {
    * exactly the tier that will render.
    */
   selectStrip() {
-    const vw = window.innerWidth || 0;
-    const vh = window.innerHeight || 0;
+    const vw = this.container.clientWidth;
+    const vh = this.container.clientHeight;
     const renderedW = Math.min(vw, vh * FRAME_ASPECT) * (window.devicePixelRatio || 1);
 
     let candidates;

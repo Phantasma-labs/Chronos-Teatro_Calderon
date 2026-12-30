@@ -1,3 +1,4 @@
+import { frameSizes } from '../src/modules/frame-sizes.js';
 import { readFileSync } from 'node:fs';
 
 // Read only generated scalar exports. Node cannot import the image module directly.
@@ -25,7 +26,7 @@ export function heroPreloads(metadata) {
   const name = 'frame-' + String(count - 1).padStart(4, '0') + '.' + ext;
   const base = '/src/assets/images/frames/';
   const aspect = width / height;
-  const sizes = `(min-aspect-ratio: ${aspect.toFixed(3)}) ${Math.round(aspect * 100)}vh, 100vw`;
+  const sizes = frameSizes(aspect);
   const link = (media, dir, large, subdir, compact) => {
     const url = base + dir + name;
     return `<link rel="preload" as="image" href="${url}" media="${media}"
