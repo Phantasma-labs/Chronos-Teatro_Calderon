@@ -23,6 +23,7 @@
  *   WIDTH=1242    max output width (height follows the source aspect ratio)
  *   QUALITY=80     jpeg q-scale (2=best … 31) or webp quality (1 … 100)
  *   FORMAT=webp    'jpg' | 'webp'
+ *   MOBILE_QUALITY=4  independent WebP setting for both mobile tiers
  *   MOBILE_WIDTH=768  width of the downscaled mobile strip (served via
  *                     <picture>/srcset on small viewports; generated from the
  *                     desktop frames)
@@ -72,6 +73,7 @@ const EXT = FORMAT === 'jpeg' ? 'jpg' : FORMAT;
 // the desktop frames with ffmpeg. The MOBILE_WIDTH
 // strip tops out at 768px because the mobile <picture> source only applies
 // below the 768px breakpoint; MOBILE_SMALL_WIDTH is the phone-tier candidate.
+const MOBILE_QUALITY = FORMAT === 'webp' ? clampInt(process.env.MOBILE_QUALITY, 4, 1, 100) : QUALITY;
 const MOBILE_WIDTH = clampInt(process.env.MOBILE_WIDTH, 768, 320, 1920);
 
 const MOBILE_SMALL_WIDTH = clampInt(process.env.MOBILE_SMALL_WIDTH, 480, 320, 1920);
@@ -127,7 +129,8 @@ function probeStream(target) {
 
 function fingerprint(meta, sourceStat) {
   return {
-    extractorVersion: 3,
+    extractorVersion: 4,
+    mobileQuality: MOBILE_QUALITY,
     mobileWidth: MOBILE_WIDTH,
     smallWidth: MOBILE_SMALL_WIDTH,
     format: FORMAT,
@@ -160,17 +163,21 @@ function totalBytes() {
 }
 
 function generateMobileStrip(count, width, dir) {
+  // Restore edge contrast lost to resampling before WebP compression.
+  const filter = FORMAT === 'webp'
+    ? `scale=${width}:-2:flags=lanczos,unsharp=5:5:0.17:3:3:0`
+    : `scale=${width}:-2`;
   const manifest = path.join(dir, 'mobile-manifest.json');
   mkdirSync(dir, { recursive: true });
   const args = [
     '-hide_banner', '-loglevel', 'error', '-y',
     '-i', path.join(OUT_DIR, `frame-%04d.${EXT}`),
-    '-vf', `scale=${width}:-2`,
+    '-vf', filter,
     // Match the desktop extraction's numbering (frame-0000.jpg first); the
     // image2 muxer otherwise starts at 1, shifting every index by one.
     '-start_number', '0',
     ...(FORMAT === 'webp'
-      ? ['-c:v', 'libwebp', '-quality', String(QUALITY), '-compression_level', '4']
+      ? ['-c:v', 'libwebp', '-quality', String(MOBILE_QUALITY), '-compression_level', '6']
       : ['-q:v', String(QUALITY)]),
     path.join(dir, `frame-%04d.${EXT}`)
   ];
@@ -182,7 +189,7 @@ function generateMobileStrip(count, width, dir) {
   if (outCount !== count) {
     fail(`Expected ${count} mobile frames but got ${outCount}.`);
   }
-  writeFileSync(manifest, `${JSON.stringify({ width, count: outCount, format: FORMAT }, null, 2)}\n`);
+  writeFileSync(manifest, `${JSON.stringify({ width, count: outCount, format: FORMAT, quality: MOBILE_QUALITY, filter }, null, 2)}\n`);
 
   const mobileMeta = probeStream(path.join(dir, listMobileFrames(dir)[0]));
   console.log(`   ✓ mobile strip: ${outCount} frames (${mobileMeta.width}×${mobileMeta.height})`);

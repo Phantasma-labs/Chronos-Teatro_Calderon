@@ -89,7 +89,8 @@ STEP=4 WIDTH=1242 QUALITY=80 FORMAT=webp npm run extract-frames
 
 - `STEP` — keep every Nth source frame (video is 24 fps → 24/STEP fps strip)
 - `WIDTH` — max output width (height follows aspect ratio)
-- `QUALITY` — jpeg q-scale (2=best…31) or webp quality (1…100)
+- `MOBILE_QUALITY` — WebP quality for the 480px and 768px tiers (default 4). FFmpeg applies Lanczos scaling and mild luma sharpening before encoding. Compare the first frame and total strip bytes before changing it.
+- `QUALITY` — desktop WebP quality or JPEG q-scale (2=best…31)
 - `FORMAT` — `webp` (default) or `jpg`
 
 > Direction note: the source video is chronological (1832 → Present), while the
