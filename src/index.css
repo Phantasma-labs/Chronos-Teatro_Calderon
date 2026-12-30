@@ -98,9 +98,9 @@
 }
 
 #era-overlay-title {
-  font-size: min(7.1vw, 3.5dvh);
+  font-size: min(8.45vw, 3.9dvh);
   line-height: 1.24;
-  letter-spacing: .025em;
+  letter-spacing: .04em;
   max-width: 13em;
 }
 
@@ -262,4 +262,27 @@
     width: 100%;
     gap: 1.2vw;
   }
+}
+
+#language-toggle {
+  grid-area: 1 / 1;
+  place-self: start end;
+  margin: max(1dvh, env(safe-area-inset-top)) calc(var(--gutter) - 10px) 0 0;
+  font-size: clamp(16px, 4.65vw, 22px);
+  color: #aaa;
+}
+
+#language-toggle button { min-width: 44px; }
+#language-toggle button:hover { color: white; }
+#language-toggle button[aria-pressed="true"] { color: var(--color-brand); }
+
+@media (orientation: landscape) {
+  #language-toggle {
+    grid-area: 3 / 1;
+    place-self: end start;
+    margin: 0 0 3.5dvh calc(var(--gutter) - 10px);
+    font-size: clamp(15px, 1.5vw, 28px);
+  }
+
+  #language-toggle button { min-width: max(44px, 2.2em); }
 }

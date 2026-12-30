@@ -1,7 +1,7 @@
 import { getCurrentLang, setLanguage } from '../i18n/index.js';
 
 /**
- * LanguageToggle — the footer "English | Español" switcher.
+ * LanguageToggle — the persistent EN / ES switcher.
  *
  * The buttons are static HTML in index.html (language names are conventionally
  * never translated). This class wires clicks to `setLanguage` (which persists
@@ -31,9 +31,6 @@ export class LanguageToggle {
     this.buttons.forEach((btn) => {
       const active = btn.dataset.lang === current;
       btn.setAttribute('aria-pressed', String(active));
-      btn.classList.toggle('text-[#f27d26]', active);
-      btn.classList.toggle('text-white/40', !active);
-      btn.classList.toggle('hover:text-white/70', !active);
     });
   }
 

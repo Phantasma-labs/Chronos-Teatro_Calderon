@@ -24,8 +24,7 @@ export class UIController {
       eraOverlayBtn: document.querySelector('#era-overlay-btn'),
       eraOverlayYear: document.querySelector('#era-overlay-year'),
       eraOverlayTitle: document.querySelector('#era-overlay-title'),
-      yearNav: document.querySelector('#era-year-nav'),
-      languageToggle: document.querySelector('#language-toggle')
+      yearNav: document.querySelector('#era-year-nav')
     };
   }
 
@@ -126,26 +125,11 @@ export class UIController {
     this.setScrollArrowVisible(index === 0 && window.scrollY <= 20);
   }
 
-  /**
-   * Show/hide the scroll-down arrow. The arrow only belongs at the very top
-   * of the story; once the user scrolls or jumps to another era it hides.
-   * On mobile the footer language toggle shares the bottom-center slot with
-   * the arrow, so it fades in as the arrow fades out (and vice versa) — they
-   * never collide, and the toggle is hidden only at the very top of the story.
-   * On desktop (lg+) the toggle lives in the bottom-left corner and is always
-   * visible: the lg:opacity-100 / lg:pointer-events-auto classes in index.html
-   * override the opacity-0 toggled here.
-   */
   setScrollArrowVisible(visible) {
     if (!this.elements.scrollArrowBtn) return;
     this.elements.scrollArrowBtn.inert = !visible;
     this.elements.scrollArrowBtn.classList.toggle('opacity-0', !visible);
     this.elements.scrollArrowBtn.classList.toggle('pointer-events-none', !visible);
-    if (this.elements.languageToggle) {
-      this.elements.languageToggle.classList.toggle('invisible', visible);
-      this.elements.languageToggle.classList.toggle('opacity-0', visible);
-      this.elements.languageToggle.classList.toggle('pointer-events-none', visible);
-    }
   }
 
   openModal(eraIndex) {

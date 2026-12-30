@@ -47,14 +47,13 @@
         <nav id="era-year-nav" class="font-mono" aria-label="Era timeline" data-i18n-aria-label="ui.eraTimeline"></nav>
       </div>
 
-    <footer id="language-toggle" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 transition-opacity duration-300 lg:left-6 lg:bottom-6 lg:translate-x-0 lg:opacity-100 lg:visible lg:pointer-events-auto">
-      <nav aria-label="Language" data-i18n-aria-label="ui.footer.languageLabel"
-           class="flex items-center gap-3 font-mono text-[10px] uppercase tracking-widest bg-black/50 backdrop-blur-md border border-white/10 rounded-full px-4 py-2">
-        <button type="button" data-lang="en" class="text-white/40 hover:text-white/70 transition-colors cursor-pointer">English</button>
-        <span class="text-white/30" aria-hidden="true">|</span>
-        <button type="button" data-lang="es" class="text-white/40 hover:text-white/70 transition-colors cursor-pointer">Español</button>
+      <nav id="language-toggle" aria-label="Language" data-i18n-aria-label="ui.footer.languageLabel"
+           class="flex items-center font-mono font-semibold">
+        <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" data-lang="es" lang="es" aria-label="Español">ES</button>
       </nav>
-    </footer>
+
       <button id="scroll-arrow-btn" type="button" title="Scroll down" data-i18n-title="ui.scrollDown">
         <svg aria-hidden="true" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 30 30">
           <path d="M15 3v24m-9-9 9 9 9-9"/>
@@ -87,8 +86,6 @@
         <div id="modal-content-body"></div>
       </div>
     </dialog>
-
-
 
     <noscript>
       <div class="fixed inset-0 z-[200] bg-[#050505] flex items-center justify-center p-6 text-center">
