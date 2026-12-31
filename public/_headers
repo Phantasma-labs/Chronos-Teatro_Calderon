@@ -1,0 +1,6 @@
+# Require validation before reusing a module, even when a zone adds max-age.
+/assets/*.js
+  Cache-Control: no-cache, must-revalidate
+
+/assets/404.html
+  Cache-Control: no-store
