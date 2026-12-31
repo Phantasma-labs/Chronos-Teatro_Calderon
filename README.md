@@ -54,6 +54,12 @@ Static site — deploy to **Cloudflare Pages** straight from the GitHub repo:
 - Output directory: `dist`
 - No framework preset or extra config; assets are root-relative, so no `base` is needed.
 
+Keep `public/assets/404.html` inside the assets directory. Cloudflare Pages uses it
+to return HTTP 404 for missing bundles, fonts and frames. Other paths retain the
+site's normal fallback. On a Pages preview, check that `/assets/missing.js`
+returns 404 and the module linked from the homepage returns 200 with a JavaScript
+content type. Vite preview does not emulate Pages routing.
+
 `public/robots.txt` is copied into the output automatically. After the Pages domain
 is live, uncomment the `Sitemap:` line there and add the canonical / `og:image` meta
 tags to `index.html` (they're intentionally omitted until a real URL exists).
