@@ -60,6 +60,12 @@ site's normal fallback. On a Pages preview, check that `/assets/missing.js`
 returns 404 and the module linked from the homepage returns 200 with a JavaScript
 content type. Vite preview does not emulate Pages routing.
 
+`public/_headers` requires browsers to revalidate JavaScript before reuse.
+The assets error document has a separate no-store rule. Check the
+`Cache-Control` header on the module and on a missing script in the preview.
+Repeat on the custom domain after release because its zone can add cache
+directives. Existing frames and fonts retain their caching policy.
+
 `public/robots.txt` is copied into the output automatically. After the Pages domain
 is live, uncomment the `Sitemap:` line there and add the canonical / `og:image` meta
 tags to `index.html` (they're intentionally omitted until a real URL exists).
