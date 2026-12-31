@@ -1,3 +1,4 @@
+import gsap from 'gsap';
 import { t } from '../i18n/index.js';
 
 export class UIController {
@@ -20,24 +21,25 @@ export class UIController {
       modal: document.querySelector('#detail-modal'),
       modalBody: document.querySelector('#modal-content-body'),
       scrollArrowBtn: document.querySelector('#scroll-arrow-btn'),
+      chronicleBtn: document.querySelector('#chronicle-btn'),
       eraOverlayBtn: document.querySelector('#era-overlay-btn'),
       eraOverlayYear: document.querySelector('#era-overlay-year'),
       eraOverlayTitle: document.querySelector('#era-overlay-title'),
-      yearNav: document.querySelector('#era-year-nav'),
-      languageToggle: document.querySelector('#language-toggle')
+      yearNav: document.querySelector('#era-year-nav')
     };
   }
 
   init() {
     this.setupEventListeners();
     this.renderYearNav();
+    const arrow = this.elements.scrollArrowBtn;
+    if (arrow && !this.scrollEngine.reduceMotion && arrow.clientHeight && window.scrollY <= 20) {
+      this.arrowTween = gsap.to(arrow.querySelector('svg'), {
+        y: 4, duration: .9, ease: 'sine.inOut', yoyo: true, repeat: 3, clearProps: 'transform'
+      });
+    }
   }
 
-  /**
-   * Minimal right-side year rail: dash + year per era. Renders once from
-   * ERAS_DATA; active state is applied in updateActiveSectionUI (active year
-   * scales up / brightens, dash ignites orange).
-   */
   renderYearNav() {
     const nav = this.elements.yearNav;
     if (!nav) return;
@@ -54,11 +56,7 @@ export class UIController {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.setAttribute('aria-label', `${era.yearDisplay} — ${t(era.titleKey)}`);
-      btn.className = 'group cursor-pointer py-0.5 select-none';
-      btn.innerHTML = `
-        <span class="nav-year font-mono text-sm tracking-wider text-white/55 group-hover:text-white/85 transition-all duration-300">${era.yearDisplay}</span>
-      `;
-
+      btn.textContent = era.yearDisplay;
       const onClick = () => this.scrollEngine?.scrollToSection(idx);
       btn.addEventListener('click', onClick);
 
@@ -83,12 +81,16 @@ export class UIController {
     this.eventHandlers.handleScroll = () => {
       this.setScrollArrowVisible(window.scrollY <= 20);
     };
-    this.eventHandlers.handleKeydown = (event) => {
-      if (event.target.tagName === 'INPUT' || event.target.tagName === 'TEXTAREA') return;
-
-      if (event.key.toLowerCase() === 'escape' && this.isModalOpen) {
-        this.closeModal();
+    this.eventHandlers.handleDialogKey = (event) => {
+      // The chronicle has one interactive control. Keep Tab and Shift+Tab on it.
+      if (event.key === 'Tab') {
+        event.preventDefault();
+        this.elements.modalClose?.focus({ preventScroll: true });
       }
+    };
+    this.eventHandlers.handleCancel = (event) => {
+      event.preventDefault();
+      this.closeModal();
     };
 
     if (this.elements.modalClose) {
@@ -100,34 +102,23 @@ export class UIController {
     if (this.elements.scrollArrowBtn) {
       this.elements.scrollArrowBtn.addEventListener('click', this.eventHandlers.handleScrollArrowClick);
     }
+    this.elements.chronicleBtn?.addEventListener('click', this.eventHandlers.handleEraOverlayClick);
     if (this.elements.eraOverlayBtn) {
       this.elements.eraOverlayBtn.addEventListener('click', this.eventHandlers.handleEraOverlayClick);
     }
     window.addEventListener('scroll', this.eventHandlers.handleScroll, { passive: true });
-    window.addEventListener('keydown', this.eventHandlers.handleKeydown);
+    this.elements.modal?.addEventListener('keydown', this.eventHandlers.handleDialogKey);
+    this.elements.modal?.addEventListener('cancel', this.eventHandlers.handleCancel);
   }
 
   updateActiveSectionUI(index, era) {
+    const changed = this.activeEraIndex !== index;
     this.activeEraIndex = index;
     const currentEra = era || this.eras[index];
 
     this.yearNavButtons.forEach(({ btn }, idx) => {
-      const year = btn.querySelector('.nav-year');
-      if (!year) return;
-
-      if (idx === index) {
-        btn.setAttribute('aria-current', 'true');
-        // Active era: slightly bigger, tinted brand orange (inline style so
-        // the group-hover class can't override it).
-        year.classList.remove('text-sm', 'text-white/55');
-        year.classList.add('text-base');
-        year.style.color = '#f27d26';
-      } else {
-        btn.removeAttribute('aria-current');
-        year.classList.add('text-sm', 'text-white/55');
-        year.classList.remove('text-base');
-        year.style.color = '';
-      }
+      if (idx === index) btn.setAttribute('aria-current', 'true');
+      else btn.removeAttribute('aria-current');
     });
 
     if (currentEra) {
@@ -139,27 +130,21 @@ export class UIController {
       }
     }
 
+    if (changed && !this.scrollEngine.reduceMotion) {
+      this.eraTween?.kill();
+      this.eraTween = gsap.fromTo(this.elements.eraOverlayBtn,
+        { opacity: .4, y: 5 },
+        { opacity: 1, y: 0, duration: .26, ease: 'power2.out', clearProps: 'transform,opacity' }
+      );
+    }
     this.setScrollArrowVisible(index === 0 && window.scrollY <= 20);
   }
 
-  /**
-   * Show/hide the scroll-down arrow. The arrow only belongs at the very top
-   * of the story; once the user scrolls or jumps to another era it hides.
-   * On mobile the footer language toggle shares the bottom-center slot with
-   * the arrow, so it fades in as the arrow fades out (and vice versa) — they
-   * never collide, and the toggle is hidden only at the very top of the story.
-   * On desktop (lg+) the toggle lives in the bottom-left corner and is always
-   * visible: the lg:opacity-100 / lg:pointer-events-auto classes in index.html
-   * override the opacity-0 toggled here.
-   */
   setScrollArrowVisible(visible) {
     if (!this.elements.scrollArrowBtn) return;
+    this.elements.scrollArrowBtn.inert = !visible;
     this.elements.scrollArrowBtn.classList.toggle('opacity-0', !visible);
     this.elements.scrollArrowBtn.classList.toggle('pointer-events-none', !visible);
-    if (this.elements.languageToggle) {
-      this.elements.languageToggle.classList.toggle('opacity-0', visible);
-      this.elements.languageToggle.classList.toggle('pointer-events-none', visible);
-    }
   }
 
   openModal(eraIndex) {
@@ -168,17 +153,28 @@ export class UIController {
 
     if (!modal || !this.elements.modalBody) return;
 
+    if (this.isModalOpen) return;
+    this.returnFocus = document.activeElement;
     this.isModalOpen = true;
     // Pause Lenis so the modal's own scroll container gets the wheel events
     // (Lenis would otherwise keep scrolling the locked page underneath).
     this.scrollEngine?.stop?.();
-    modal.scrollTop = 0;
 
     this.renderModalContent(era);
 
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+    this.previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    modal.showModal();
+    modal.scrollTop = 0;
+    if (!this.scrollEngine.reduceMotion) {
+      this.dialogTween = gsap.fromTo(modal.firstElementChild,
+        { opacity: 0, scale: .985 },
+        { opacity: 1, scale: 1, duration: .25, ease: 'power2.out', clearProps: 'transform,opacity' }
+      );
+    }
+    this.elements.modalClose?.focus({ preventScroll: true });
   }
 
   /**
@@ -196,12 +192,12 @@ export class UIController {
       <div class="space-y-6 text-slate-200">
         <div class="border-b border-white/10 pb-4">
           <div class="flex items-center gap-3 mb-2">
-            <span class="px-3 py-1 rounded-full text-[10px] uppercase font-mono font-bold tracking-widest bg-[#f27d26]/10 border border-[#f27d26]/30 text-[#f27d26]">
+            <span class="px-3 py-1 rounded-full text-[10px] uppercase font-mono font-bold tracking-widest bg-brand/10 border border-brand/30 text-brand">
               ${t(era.badgeKey)}
             </span>
             <span class="text-xs font-mono text-white/50">${era.yearDisplay}</span>
           </div>
-          <h2 class="text-2xl md:text-3xl font-serif font-bold text-white">${t(era.titleKey)}</h2>
+          <h2 id="chronicle-title" class="text-2xl md:text-3xl font-serif font-bold text-white">${t(era.titleKey)}</h2>
           <p class="text-white/60 text-sm font-sans mt-1">${t(era.subtitleKey)}</p>
         </div>
 
@@ -250,16 +246,23 @@ export class UIController {
   }
 
   closeModal() {
-    if (this.elements.modal) {
+    if (this.elements.modal && this.isModalOpen) {
+      this.dialogTween?.kill();
+      this.elements.modal.close();
       this.elements.modal.classList.add('hidden');
       this.elements.modal.classList.remove('flex');
-      document.body.style.overflow = '';
+      document.body.style.overflow = this.previousOverflow;
+      this.returnFocus?.focus({ preventScroll: true });
+      this.returnFocus = null;
       this.isModalOpen = false;
       this.scrollEngine?.start?.();
     }
   }
 
   destroy() {
+    this.eraTween?.kill();
+    this.arrowTween?.kill();
+    this.closeModal();
     if (this.elements.modalClose) {
       this.elements.modalClose.removeEventListener('click', this.eventHandlers.handleModalClose);
     }
@@ -269,6 +272,7 @@ export class UIController {
     if (this.elements.scrollArrowBtn) {
       this.elements.scrollArrowBtn.removeEventListener('click', this.eventHandlers.handleScrollArrowClick);
     }
+    this.elements.chronicleBtn?.removeEventListener('click', this.eventHandlers.handleEraOverlayClick);
     if (this.elements.eraOverlayBtn) {
       this.elements.eraOverlayBtn.removeEventListener('click', this.eventHandlers.handleEraOverlayClick);
     }
@@ -278,6 +282,7 @@ export class UIController {
     this.yearNavButtons = [];
 
     window.removeEventListener('scroll', this.eventHandlers.handleScroll);
-    window.removeEventListener('keydown', this.eventHandlers.handleKeydown);
+    this.elements.modal?.removeEventListener('keydown', this.eventHandlers.handleDialogKey);
+    this.elements.modal?.removeEventListener('cancel', this.eventHandlers.handleCancel);
   }
 }

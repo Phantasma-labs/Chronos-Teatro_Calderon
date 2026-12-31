@@ -21,77 +21,52 @@
 
     <!-- Fonts are self-hosted via @fontsource (imported in src/main.js) — no
          render-blocking Google Fonts request. -->
-    <!-- LCP image preloads: frame-0121 is the first frame the hero renders
-         (reverse strip, Present era). Preloading starts the fetch during HTML
-         parse instead of after the JS bundle loads. The imagesrcset tiers
-         (desktop 1242w / mobile 768w, and 768w / 480w under 768px) mirror the
-         srcset FrameStripRenderer builds, so the preload fetches exactly the
-         size the viewport will render — never a frame larger than displayed.
-         imagesizes = rendered width of the contain-fitted hero (min(100vw,
-         100vh × aspect) = 133vh in a viewport wider than the frame). Vite
-         rewrites these to the hashed output URLs matching frame-sources.js. -->
-    <link rel="preload" as="image" href="/src/assets/images/frames/frame-0121.webp"
-          imagesrcset="/src/assets/images/frames/frame-0121.webp 1242w, /src/assets/images/frames/mobile/frame-0121.webp 768w"
-          imagesizes="(min-aspect-ratio: 1.327) 133vh, 100vw" fetchpriority="high">
-    <link rel="preload" as="image" href="/src/assets/images/frames/mobile/frame-0121.webp" media="(max-width: 768px)"
-          imagesrcset="/src/assets/images/frames/mobile/frame-0121.webp 768w, /src/assets/images/frames/mobile/small/frame-0121.webp 480w"
-          imagesizes="(min-aspect-ratio: 1.327) 133vh, 100vw" fetchpriority="high">
+    <!-- hero-preloads -->
 
     <link rel="stylesheet" href="/src/index.css" />
   </head>
-  <body class="bg-[#050505] text-slate-100 min-h-screen selection:bg-[#f27d26]/30 selection:text-amber-200 flex flex-col overflow-x-hidden">
+  <body class="bg-ink text-slate-100 min-h-screen selection:bg-brand/30 selection:text-amber-200 flex flex-col overflow-x-hidden">
 
-    <!-- Atmospheric Background Glow Layer -->
-    <div class="fixed inset-0 pointer-events-none z-0 opacity-20">
-      <div class="absolute top-0 left-0 w-full h-full bg-[radial-gradient(circle_at_50%_40%,#2a1208_0%,transparent_75%)]"></div>
-      <div class="absolute bottom-[-10%] right-[-10%] w-[550px] h-[550px] bg-[#f27d26] rounded-full blur-[140px] opacity-10"></div>
-    </div>
+    <div class="stage">
+      <button id="era-overlay-btn" type="button" aria-haspopup="dialog" class="text-left">
+        <span id="era-overlay-year" class="block font-mono font-semibold">1993</span>
+        <span id="era-overlay-title" class="block font-serif uppercase">UNESCO World Heritage</span>
+      </button>
 
-    <!-- Top Sticky Progress Bar -->
-    <div class="fixed top-0 left-0 w-full h-1 bg-white/5 z-50">
-      <div id="scroll-progress-bar" class="h-full bg-gradient-to-r from-[#ea580c] via-[#f27d26] to-[#ffaa66] w-0 transition-all duration-100 ease-out shadow-[0_0_12px_#f27d26]"></div>
-    </div>
+      <div id="hero-canvas-wrapper" class="relative overflow-hidden pointer-events-none"></div>
 
-    <!-- Floating Era Overlay (current year + title, opens the detail modal).
-         Title is constrained to the year's monospace width (~5.4rem mobile /
-         ~9rem desktop, 4-digit years) so it wraps in the same column. -->
-    <button id="era-overlay-btn" type="button" aria-haspopup="dialog"
-            class="fixed top-6 left-6 md:top-10 md:left-10 z-40 text-left group cursor-pointer select-none">
-      <div id="era-overlay-year" class="font-mono text-4xl md:text-6xl font-bold text-[#f27d26] leading-none tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
-        1993
+      <button id="chronicle-btn" type="button" aria-haspopup="dialog" class="font-mono uppercase">
+        <span data-i18n="ui.viewChronicle">View chronicle</span>
+        <svg aria-hidden="true" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 20 20">
+          <path d="M3 17 17 3M4 3h13v13"/>
+        </svg>
+      </button>
+
+      <div id="side-rail">
+        <div class="timeline-track" aria-hidden="true"><div id="scroll-progress-bar"></div></div>
+        <input id="timeline-slider" type="range" min="0" max="100" step="0.1" value="0"
+               aria-label="Drag through the eras" data-i18n-aria-label="ui.scrubTimeline"
+               title="Drag through the eras" data-i18n-title="ui.scrubTimeline">
+        <nav id="era-year-nav" class="font-mono" aria-label="Era timeline" data-i18n-aria-label="ui.eraTimeline"></nav>
       </div>
-      <div class="w-10 h-px bg-[#f27d26]/60 my-2.5 group-hover:w-16 transition-all duration-500"></div>
-      <div id="era-overlay-title" class="font-serif text-white/90 text-sm md:text-base uppercase tracking-[0.12em] md:tracking-[0.18em] leading-snug max-w-[5.4rem] md:max-w-[9rem] drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-        UNESCO World Heritage
-      </div>
-      <div class="mt-2 text-[10px] font-mono uppercase tracking-widest text-white/40 group-hover:text-[#f27d26] transition-colors duration-300">
-        <span data-i18n="ui.viewChronicle">View chronicle</span> &rarr;
-      </div>
-    </button>
 
-    <!-- Right-side Era Rail: year navigation, full viewport height (2026 top → 1832 bottom); desktop only -->
-    <div id="side-rail" class="fixed right-5 md:right-8 top-0 bottom-0 z-40 pointer-events-none">
-      <nav id="era-year-nav" aria-label="Era timeline" data-i18n-aria-label="ui.eraTimeline"
-           class="hidden lg:flex flex-col items-end justify-between h-full py-6 md:py-8 pointer-events-auto">
+      <nav id="language-toggle" aria-label="Language" data-i18n-aria-label="ui.footer.languageLabel"
+           class="flex items-center font-mono font-semibold">
+        <button type="button" data-lang="en" lang="en" aria-label="English">EN</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" data-lang="es" lang="es" aria-label="Español">ES</button>
       </nav>
+
+      <button id="scroll-arrow-btn" type="button" title="Scroll down" data-i18n-title="ui.scrollDown">
+        <svg aria-hidden="true" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 30 30">
+          <path d="M15 3v24m-9-9 9 9 9-9"/>
+        </svg>
+      </button>
     </div>
 
-    <!-- Main Pin Container for GSAP ScrollTrigger Scrollytelling -->
     <main id="pin-container" class="relative flex-1 w-full">
-
-      <!-- Full-Viewport Hero Viewport for Facade Crossfading -->
-      <div id="hero-canvas-wrapper" class="w-full h-screen fixed top-0 left-0 z-0 flex items-center justify-center overflow-hidden pointer-events-none bg-black">
-
-        <!-- Animated Scroll Arrow pointing down (Disappears on scroll) -->
-        <button id="scroll-arrow-btn" class="absolute bottom-8 left-1/2 -translate-x-1/2 z-20 pointer-events-auto cursor-pointer flex items-center justify-center w-11 h-11 rounded-full bg-black/60 backdrop-blur-md border border-white/20 text-white/80 hover:border-[#f27d26] hover:text-[#f27d26] hover:scale-110 transition-all duration-300 shadow-2xl animate-bounce" title="Scroll down" data-i18n-title="ui.scrollDown">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"></path>
-          </svg>
-        </button>
-      </div>
-
       <!-- Story Scroll Sections (5 Pure Visual Era Scroll Triggers) -->
-      <div id="story-sections-container" class="relative z-10">
+      <div id="story-sections-container" class="relative z-10 pointer-events-none">
         <section id="story-section-0" class="story-section min-h-[220vh] w-full"></section>
         <section id="story-section-1" class="story-section min-h-[220vh] w-full"></section>
         <section id="story-section-2" class="story-section min-h-[220vh] w-full"></section>
@@ -105,33 +80,18 @@
     <!-- data-lenis-prevent: Lenis must ignore events over the modal (it would
          otherwise preventDefault wheel AND touch, blocking the modal's own
          scroll). overscroll-contain stops scroll chaining to the page behind. -->
-    <div id="detail-modal" data-lenis-prevent class="fixed inset-0 z-50 bg-black/85 backdrop-blur-2xl hidden items-center justify-center p-4 md:p-8 overflow-y-auto overscroll-contain">
-      <div class="bg-zinc-950 border border-white/10 max-w-[84rem] w-full rounded-3xl p-6 md:p-8 relative shadow-2xl my-auto animate-fadeIn">
+    <dialog id="detail-modal" aria-labelledby="chronicle-title" data-lenis-prevent class="fixed inset-0 m-0 w-full h-full max-w-none max-h-none text-inherit backdrop:bg-transparent z-50 bg-black/85 backdrop-blur-2xl hidden items-center justify-center p-4 md:p-8 overflow-y-auto overscroll-contain">
+      <div class="bg-zinc-950 border border-white/10 max-w-[84rem] w-full rounded-3xl p-6 md:p-8 relative shadow-2xl my-auto">
         <button id="modal-close-btn" class="absolute top-5 right-5 w-8 h-8 rounded-full bg-white/5 border border-white/10 text-white/60 hover:text-white flex items-center justify-center transition-colors cursor-pointer" title="Close Modal (Esc)" data-i18n-title="ui.closeModal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
 
         <div id="modal-content-body"></div>
       </div>
-    </div>
-
-    <!-- Language Toggle (fixed bottom bar). Mobile: bottom-center, visibility
-         swaps with the scroll arrow via UIController.setScrollArrowVisible
-         (hidden only at the very top of the story). Desktop (lg+): bottom-left
-         corner, always visible — the lg:opacity-100 / lg:pointer-events-auto
-         overrides win over the JS-toggled opacity-0. Button labels are
-         language names in their own language, conventionally never translated. -->
-    <footer id="language-toggle" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 transition-opacity duration-300 lg:left-6 lg:bottom-6 lg:translate-x-0 lg:opacity-100 lg:pointer-events-auto">
-      <nav aria-label="Language" data-i18n-aria-label="ui.footer.languageLabel"
-           class="flex items-center gap-3 font-mono text-[10px] uppercase tracking-widest bg-black/50 backdrop-blur-md border border-white/10 rounded-full px-4 py-2">
-        <button type="button" data-lang="en" class="text-white/40 hover:text-white/70 transition-colors cursor-pointer">English</button>
-        <span class="text-white/30" aria-hidden="true">|</span>
-        <button type="button" data-lang="es" class="text-white/40 hover:text-white/70 transition-colors cursor-pointer">Español</button>
-      </nav>
-    </footer>
+    </dialog>
 
     <noscript>
-      <div class="fixed inset-0 z-[200] bg-[#050505] flex items-center justify-center p-6 text-center">
+      <div class="fixed inset-0 z-[200] bg-ink flex items-center justify-center p-6 text-center">
         <div class="max-w-sm space-y-6">
           <div>
             <h1 class="font-serif text-2xl text-white mb-2">Teatro Calderón</h1>
@@ -160,12 +120,13 @@
     <script>
       (function () {
         var STORAGE_KEY = 'preferred_language';
-        var lang = 'en';
+        var lang = null;
         try {
           var saved = localStorage.getItem(STORAGE_KEY);
           if (saved === 'es' || saved === 'en') lang = saved;
         } catch (e) {}
-        if (lang === 'en') {
+        if (!lang) {
+          lang = 'en';
           var langs = navigator.languages || [navigator.language];
           for (var i = 0; i < langs.length; i++) {
             var l = String(langs[i]).toLowerCase();
@@ -183,6 +144,7 @@
             'ui.scrollDown': 'Scroll down',
             'ui.closeModal': 'Close Modal (Esc)',
             'ui.eraTimeline': 'Era timeline',
+            'ui.scrubTimeline': 'Drag through the eras',
             'ui.footer.languageLabel': 'Language'
           },
           es: {
@@ -191,6 +153,7 @@
             'ui.scrollDown': 'Desplázate hacia abajo',
             'ui.closeModal': 'Cerrar modal (Esc)',
             'ui.eraTimeline': 'Línea de tiempo de las eras',
+            'ui.scrubTimeline': 'Arrastra para recorrer las eras',
             'ui.footer.languageLabel': 'Idioma'
           }
         };

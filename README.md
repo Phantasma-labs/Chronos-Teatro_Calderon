@@ -7,8 +7,9 @@ Chronos is an interactive scrollytelling experience that explores five historica
 - Immersive full-screen **frame-accurate scrubbing**: every scroll position maps to an exact frame index of the rendered cinematic sequence
 - Build-time frame extraction — no video decoding in the browser while scrolling (the Apple / NYT scrollytelling pattern)
 - Instant response: scrub response is a plain two-layer image-opacity crossfade
-- Scroll-driven storytelling with a scrubbable hero visual and era navigation
-- Responsive timeline UI and era navigation
+- Native wheel and two-finger scrolling with Lenis easing for year jumps
+- Connected timeline with five selectable years, vertical in landscape and horizontal in portrait
+- English and Spanish with saved language preference and keyboard-accessible chronicles
 - Lightweight, modular vanilla JavaScript architecture
 - Tailwind CSS v4 styling and Vite-based development workflow
 
@@ -23,16 +24,17 @@ Chronos is an interactive scrollytelling experience that explores five historica
 
 ## Development
 
-Install dependencies:
+Use Node.js 24 or newer for the test runner. The verification workflow runs on pushes and pull requests.
 
 ```bash
-npm install
+npm ci
+npm test
 # No ffmpeg needed to build or deploy — the frame strip is committed to git.
 # ffmpeg + ffprobe are only required to REGENERATE the strip from the source video.
 # Ubuntu: sudo apt install ffmpeg
 ```
 
-Start the development server:
+Start the development server at http://127.0.0.1:3000.
 
 ```bash
 npm run dev
@@ -74,7 +76,7 @@ video (1832 → Present, chronological) with ffmpeg:
 The generated `frames/` and `src/data/frame-sources.js` are **committed to git**
 (currently 122 frames @ `STEP=4`) so the app can be built and deployed with no
 ffmpeg and no source video. When the source video is absent, the script verifies
-the committed strip is complete and simply skips extraction. The source video
+all three committed tiers are complete and leaves them untouched. With a video, it stages and validates the new files before swapping them in. Previous outputs stay in the ignored `.frame-work/` directory for recovery. The source video
 itself is **not** committed — restore it locally only when you need to
 regenerate the strip (e.g. after changing the tuning or the source footage).
 
@@ -82,16 +84,17 @@ Tune the strip with env vars (then re-run `npm run extract-frames`):
 
 ```bash
 # Only needed locally to regenerate the committed strip (requires source video + ffmpeg)
-STEP=4 WIDTH=1242 QUALITY=5 FORMAT=jpg npm run extract-frames
+STEP=4 WIDTH=1242 QUALITY=80 FORMAT=webp npm run extract-frames
 ```
 
 - `STEP` — keep every Nth source frame (video is 24 fps → 24/STEP fps strip)
 - `WIDTH` — max output width (height follows aspect ratio)
-- `QUALITY` — jpeg q-scale (2=best…31) or webp quality (1…100)
-- `FORMAT` — `jpg` (default) or `webp`
+- `MOBILE_QUALITY` — WebP quality for the 480px and 768px tiers (default 4). FFmpeg applies Lanczos scaling and mild luma sharpening before encoding. Compare the first frame and total strip bytes before changing it.
+- `QUALITY` — desktop WebP quality or JPEG q-scale (2=best…31)
+- `FORMAT` — `webp` (default) or `jpg`
 
 > Direction note: the source video is chronological (1832 → Present), while the
-> story sections read reverse-chronological (Present → 1832). The renderer walks
+> story sections read reverse-chronological (1993 → 1832). The renderer walks
 > the strip backwards by default (`reverse: true`) so the visuals match the
 > narrative — scroll down = travel back in time.
 
@@ -105,9 +108,13 @@ STEP=4 WIDTH=1242 QUALITY=5 FORMAT=jpg npm run extract-frames
 - scripts/extract-frames.mjs — build-time ffmpeg frame extraction (idempotent)
 - src/index.css — Tailwind entry and theme definitions
 
-## Notes
+## Checking the experience
 
-Recent updates focused on replacing the video/canvas hero with a build-time
-frame-strip scrubbing renderer, removing the audio subsystem, improving lifecycle
-cleanup to reduce memory-leak risk, and aligning the project with Tailwind v4 and
-modern Vite conventions.
+- Check portrait and landscape in both languages. Keep the whole photograph visible and the year markers connected.
+- Select each year from 1993 to 1832. The nearest marker becomes active while scrolling. The last 5% holds the 1832 image.
+- Drag the orange slider vertically in landscape or horizontally in portrait. Check that wheel scrolling, keyboard arrows and year jumps keep it aligned with the timeline.
+- Open the chronicle from the heading or the link. Tab stays in the dialog and Escape returns focus to the opener.
+- With reduced motion enabled, navigation jumps directly and skips the entrance animations.
+- When changing the grid, update `src/modules/frame-sizes.js` for the responsive preloads.
+
+The standalone review in `review-chronos.html` and the compression samples in `.tmp-qtest/` are reference material outside the production site.

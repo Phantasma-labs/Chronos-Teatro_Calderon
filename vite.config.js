@@ -1,3 +1,4 @@
+import { heroPreloads, readFrameMetadata } from './scripts/frame-metadata.mjs';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 import path from 'node:path';
@@ -54,5 +55,23 @@ function inlineCss() {
 }
 
 export default defineConfig({
-  plugins: [tailwindcss(), inlineCss()],
+  plugins: [
+    tailwindcss(),
+    {
+      name: 'chronos:hero-preloads',
+      transformIndexHtml: {
+        order: 'pre',
+        handler(html) {
+          const metadata = readFrameMetadata(path.resolve('src/data/frame-sources.js'));
+          return html.replace('<!-- hero-preloads -->', heroPreloads(metadata));
+        }
+      }
+    },
+    inlineCss()
+  ],
+  build: {
+    assetsInlineLimit(file) {
+      if (file.replaceAll('\\', '/').includes('/assets/images/frames/')) return false;
+    }
+  },
 });

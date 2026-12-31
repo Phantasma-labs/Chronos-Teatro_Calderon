@@ -25,6 +25,7 @@
  *   - destroy()
  */
 
+import { frameSizes } from './frame-sizes.js';
 import { FRAME_W, FRAME_H, FRAME_MOBILE_W, FRAME_MOBILE_SMALL_W } from '../data/frame-sources.js';
 
 // Responsive tier widths (px), mirroring the constants extract-frames.mjs
@@ -33,14 +34,8 @@ const DESKTOP_W = FRAME_W;
 const MOBILE_W = FRAME_MOBILE_W;
 const MOBILE_SMALL_W = FRAME_MOBILE_SMALL_W;
 
-// The hero letterboxes the frame with object-fit: contain inside a full-viewport
-// box, so the frame's rendered width is `min(100vw, 100vh × aspect)`. That is
-// expressed exactly as a `sizes` value: in a viewport wider than the frame's
-// aspect ratio the height is the constraint (width = 133vh), otherwise the
-// width is (100vw). This lets the browser pick the correct srcset candidate
-// instead of always assuming 100vw.
 const FRAME_ASPECT = FRAME_W / FRAME_H;
-const FRAME_SIZES = `(min-aspect-ratio: ${FRAME_ASPECT.toFixed(3)}) ${Math.round(FRAME_ASPECT * 100)}vh, 100vw`;
+const FRAME_SIZES = frameSizes(FRAME_ASPECT);
 
 // Frames kept decoded ahead of the playhead to keep fast scrubbing seamless.
 // Generously sized so fast wheel/touch scrubbing rarely hits an uncached frame
@@ -87,7 +82,11 @@ export class FrameStripRenderer {
     this.frontIndex = -1;
     this.backIndex = -1;
     this.currentLo = -1;
-    this.preloading = new Set();
+    this.direction = reverse ? -1 : 1;
+    this.preloading = new Map();
+    this.warmed = new Set();
+    this.queue = [];
+    this.onResize = () => this.preloadAround(this.currentLo);
     // Preload stays off until the user's first scroll/touch (main.js wires
     // enablePreload) so page load doesn't pull the whole preload window.
     this.preloadingEnabled = false;
@@ -142,7 +141,30 @@ export class FrameStripRenderer {
     picture.appendChild(source);
     picture.appendChild(img);
     this.container.appendChild(picture);
-    return { picture, source, img };
+    const layer = { picture, source, img };
+    img.onload = () => {
+      if (img.naturalWidth) this.lastGoodUrl = img.currentSrc || img.src;
+    };
+    img.onerror = () => this.recoverLayer(layer);
+    return layer;
+  }
+
+  recoverLayer(layer) {
+    const { img, source } = layer;
+    // A failed <source> otherwise keeps overriding the fallback img.src.
+    if (!layer.fallbacks) {
+      const failed = img.currentSrc || img.src;
+      const desktop = this.sources[layer.index];
+      const alternate = this.mobileSources[layer.index];
+      const neighbour = this.sources[layer.index > 0 ? layer.index - 1 : 1];
+      layer.fallbacks = [...new Set([this.lastGoodUrl, alternate, desktop, neighbour])]
+        .filter(url => url && new URL(url, document.baseURI).href !== failed);
+      source.removeAttribute('srcset');
+      img.removeAttribute('srcset');
+    }
+    const fallback = layer.fallbacks.shift();
+    if (fallback) img.src = fallback;
+    else img.style.visibility = 'hidden';
   }
 
   /**
@@ -164,13 +186,15 @@ export class FrameStripRenderer {
     const frac = position - lo;
 
     if (lo !== this.currentLo) {
+      if (this.currentLo >= 0) this.direction = Math.sign(lo - this.currentLo);
       this.currentLo = lo;
       this.setSource(this.front, lo, 'frontIndex');
       this.setSource(this.back, hi, 'backIndex');
       if (this.preloadingEnabled) this.preloadAround(lo);
     }
 
-    this.front.img.style.opacity = String(1 - frac);
+    // The second picture composites over this opaque base.
+    this.front.img.style.opacity = '1';
     this.back.img.style.opacity = String(frac);
   }
 
@@ -181,12 +205,16 @@ export class FrameStripRenderer {
   enablePreload() {
     if (this.preloadingEnabled || !this.container || this.count < 1) return;
     this.preloadingEnabled = true;
+    window.addEventListener('resize', this.onResize);
     this.preloadAround(this.currentLo);
   }
 
   setSource(layer, index, key) {
     if (this[key] === index) return;
     this[key] = index;
+    layer.index = index;
+    layer.fallbacks = null;
+    layer.img.style.visibility = '';
     const src = this.sources[index];
     const mobile = this.mobileSources[index];
     const small = this.smallMobileSources[index];
@@ -214,19 +242,39 @@ export class FrameStripRenderer {
    * preload bytes are never wasted on a tier the viewport won't use.
    */
   preloadAround(center) {
-    const start = Math.max(0, center - PRELOAD_BACK);
-    const end = Math.min(this.count - 1, center + PRELOAD_FRONT);
-    const srcList = this.selectStrip();
+    const strip = this.selectStrip();
+    this.queue = [];
+    // The two visible frames already have high-priority requests.
+    for (let distance = 1; distance <= PRELOAD_FRONT; distance++) {
+      for (const sign of [this.direction, -this.direction]) {
+        if (sign !== this.direction && distance > PRELOAD_BACK) continue;
+        const index = sign < 0 ? center - distance : center + 1 + distance;
+        const url = strip[index];
+        if (url && !this.warmed.has(url) && !this.preloading.has(url)) this.queue.push(url);
+      }
+    }
+    this.drainQueue();
+  }
 
-    for (let i = start; i <= end; i += 1) {
-      if (this.preloading.has(i)) continue;
-      this.preloading.add(i);
+  drainQueue() {
+    while (this.queue.length && this.preloading.size < 6) {
+      const url = this.queue.shift();
       const img = new Image();
+      this.preloading.set(url, img);
       img.decoding = 'async';
-      const done = () => this.preloading.delete(i);
-      img.addEventListener('load', done, { once: true });
-      img.addEventListener('error', done, { once: true });
-      img.src = srcList[i];
+      img.fetchPriority = 'low';
+      img.onload = img.onerror = (event) => {
+        this.preloading.delete(url);
+        if (event.type === 'load') {
+          this.warmed.add(url);
+          // Remember URLs only. Leave eviction of decoded pixels to the browser.
+          if (this.warmed.size > 2 * (PRELOAD_FRONT + PRELOAD_BACK)) {
+            this.warmed.delete(this.warmed.values().next().value);
+          }
+        }
+        this.drainQueue();
+      };
+      img.src = url;
     }
   }
 
@@ -238,8 +286,8 @@ export class FrameStripRenderer {
    * exactly the tier that will render.
    */
   selectStrip() {
-    const vw = window.innerWidth || 0;
-    const vh = window.innerHeight || 0;
+    const vw = this.container.clientWidth;
+    const vh = this.container.clientHeight;
     const renderedW = Math.min(vw, vh * FRAME_ASPECT) * (window.devicePixelRatio || 1);
 
     let candidates;
@@ -260,10 +308,14 @@ export class FrameStripRenderer {
     for (const { w, list } of candidates) {
       if (list.length && w >= renderedW) return list;
     }
-    return candidates[candidates.length - 1].list;
+    return candidates.reverse().find(({ list }) => list.length)?.list ?? this.sources;
   }
 
   destroy() {
+    for (const layer of [this.front, this.back]) {
+      if (layer) layer.img.onload = layer.img.onerror = null;
+    }
+    this.lastGoodUrl = null;
     if (this.front?.picture?.parentNode) this.front.picture.parentNode.removeChild(this.front.picture);
     if (this.back?.picture?.parentNode) this.back.picture.parentNode.removeChild(this.back.picture);
     this.front = null;
@@ -272,7 +324,11 @@ export class FrameStripRenderer {
     this.mobileSources = [];
     this.smallMobileSources = [];
     this.count = 0;
+    if (this.preloadingEnabled) window.removeEventListener('resize', this.onResize);
+    for (const img of this.preloading.values()) img.onload = img.onerror = null;
     this.preloading.clear();
+    this.warmed.clear();
+    this.queue = [];
     this.container = null;
   }
 }
